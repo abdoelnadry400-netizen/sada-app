@@ -8,21 +8,14 @@ import 'package:just_audio/just_audio.dart';
 
 import 'services.dart';
 
-// ===== نظام التصميم من تصميم المستخدم =====
-const kPage = Color(0xFFF7F8F9);
-const kCard = Color(0xFFFFFFFF);
-const kInk = Color(0xFF111827);
-const kMuted = Color(0xFF6B7280);
-const kTeal = Color(0xFF0F766E);
-const kTealDeep = Color(0xFF115E59);
-const kTealBright = Color(0xFF14B8A6);
-const kSoft = Color(0xFFE6F2F1);
-const kBorder = Color(0xFFEEF0F2);
-const kTrack = Color(0xFFE9EBEE);
-const kGray = Color(0xFF8A919C);
-
-const kShadow = BoxShadow(color: Color(0x0F0F172A), blurRadius: 16, offset: Offset(0, 6));
-const kShadowSoft = BoxShadow(color: Color(0x0D0F172A), blurRadius: 14, offset: Offset(0, 4));
+// ===== التصميم الداكن من شاشات المستخدم =====
+const kPage = Color(0xFF0F0F0F);
+const kCard = Color(0xFF161616);
+const kCard2 = Color(0xFF1C1C1C);
+const kInk = Color(0xFFF5F5F5);
+const kMuted = Color(0xFF9A9A9A);
+const kLine = Color(0xFF242424);
+const kPill = Color(0xFF2A2A2A);
 
 void main() {
   runApp(const SadaApp());
@@ -37,15 +30,16 @@ class SadaApp extends StatelessWidget {
       title: 'صدى',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         scaffoldBackgroundColor: kPage,
-        colorScheme: const ColorScheme.light(
-          primary: kTeal,
-          secondary: kTeal,
+        colorScheme: const ColorScheme.dark(
+          primary: kInk,
+          secondary: kInk,
           surface: kCard,
         ),
         useMaterial3: true,
         fontFamily: 'Tajawal',
+        splashFactory: NoSplash.splashFactory,
       ),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
@@ -57,7 +51,7 @@ class SadaApp extends StatelessWidget {
 }
 
 /* ============================================================
-   الهيكل: ٤ تبويبات + مشغل مصغّر عائم + تاب بار عائم
+   الهيكل
    ============================================================ */
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -85,9 +79,14 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     if (!ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: kTeal)));
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: kInk)));
     }
-    final pages = [const HomeScreen(), SearchScreen(key: _searchKey), const DownloadsScreen(), const LibraryScreen()];
+    final pages = [
+      const HomeScreen(),
+      SearchScreen(key: _searchKey),
+      const DownloadsScreen(),
+      const LibraryScreen(),
+    ];
     return Scaffold(
       backgroundColor: kPage,
       body: SafeArea(
@@ -119,12 +118,11 @@ class _HomeShellState extends State<HomeShell> {
    الرئيسية
    ============================================================ */
 const kCategories = <String, List<String>>{
-  'رائجة': ['عمرو دياب', 'تامر حسني', 'محمد حماقي', 'شيرين عبد الوهاب'],
-  'مصرية': ['محمد منير', 'أنغام', 'كايروكي', 'بهاء سلطان'],
+  'الكل': ['عمرو دياب', 'تامر حسني', 'محمد حماقي', 'شيرين عبد الوهاب'],
+  'هادي': ['موسيقى هادئة عربية', 'بيانو هادي', 'عود عربي'],
   'طرب': ['أم كلثوم', 'عبد الحليم حافظ', 'محمد عبد الوهاب'],
-  'راب': ['مروان بابلو', 'ويجز', 'أبو الأنوار'],
-  'هادئة': ['موسيقى هادئة عربية', 'بيانو هادي', 'عود عربي'],
-  'عالمي': ['The Weeknd', 'Adele', 'Coldplay'],
+  'بوب': ['أنغام', 'نانسي عجرم', 'إليسا'],
+  'تركيز': ['موسيقى تركيز', 'لو فاي', 'ambient study'],
 };
 
 class HomeScreen extends StatefulWidget {
@@ -134,7 +132,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _cat = 'رائجة';
+  String _cat = 'الكل';
   List<Track> _tracks = [];
   bool _loading = true;
   String? _error;
@@ -142,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _load('رائجة');
+    _load('الكل');
   }
 
   Future<void> _load(String cat) async {
@@ -178,28 +176,32 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  String get _greeting {
-    final h = DateTime.now().hour;
-    if (h < 12) return 'صباح الخير';
-    if (h < 18) return 'مساء الخير';
-    return 'مساء الخير';
-  }
+  String get _greeting => DateTime.now().hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   @override
   Widget build(BuildContext context) {
     final featured = _tracks.isNotEmpty ? _tracks.first : null;
     return RefreshIndicator(
-      color: kTeal,
+      color: kInk,
+      backgroundColor: kCard,
       onRefresh: () => _load(_cat),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 6, 18, 190),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 190),
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(_greeting,
-                    style: const TextStyle(
-                        fontSize: 23, fontWeight: FontWeight.w700, color: kInk)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_greeting,
+                        style: const TextStyle(
+                            fontSize: 26, fontWeight: FontWeight.w700, color: kInk)),
+                    const SizedBox(height: 2),
+                    const Text('تحب تسمع إيه النهارده؟',
+                        style: TextStyle(fontSize: 13, color: kMuted)),
+                  ],
+                ),
               ),
               IconButton(
                 onPressed: () => Navigator.of(context)
@@ -208,40 +210,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          _SearchPill(onTap: () => DefaultTabController.of(context)),
-          const SizedBox(height: 13),
-          _Chips(
-            items: kCategories.keys.toList(),
-            active: _cat,
-            onTap: _load,
-          ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 12),
+          _SearchPill(onTap: () => _searchKeyTap(context)),
+          const SizedBox(height: 14),
+          _Chips(items: kCategories.keys.toList(), active: _cat, onTap: _load),
+          const SizedBox(height: 16),
           if (featured != null)
             FeaturedCard(
               track: featured,
-              subtitle: '${_cat} · ${_tracks.length} أغنية',
+              label: 'ألبوم جديد',
               onPlay: () => _play(featured, _tracks),
             ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('مقترح لك',
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-                Text('${_tracks.length} أغنية',
-                    style: const TextStyle(fontSize: 12, color: kMuted)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
           if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(color: kTeal)),
+              child: Center(child: CircularProgressIndicator(color: kInk)),
             )
           else if (_error != null)
             Padding(
@@ -253,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             ..._tracks.map((t) => Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: TrackRow(track: t, list: _tracks),
                 )),
         ],
@@ -261,45 +245,47 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _searchKeyTap(BuildContext context) {
+    // بينقل لتبويب البحث
+    final shell = context.findAncestorStateOfType<_HomeShellState>();
+    shell?.setState(() => shell.tab = 1);
+  }
+
   void _play(Track t, List<Track> list) async {
     try {
       await PlayerService.I.playTrack(t, list);
-      if (mounted) {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlayingScreen()));
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kInk));
+            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kCard));
       }
     }
   }
 }
 
-/// خانة بحث شكلها زي التصميم — بتودّي لتبويب البحث.
 class _SearchPill extends StatelessWidget {
   final VoidCallback onTap;
   const _SearchPill({required this.onTap});
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(23),
       child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          color: kCard,
-          borderRadius: BorderRadius.circular(23),
-          boxShadow: const [kShadowSoft],
-        ),
-        child: const Row(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(27)),
+        child: Row(
           children: [
-            Icon(Icons.search, size: 20, color: kMuted),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text('ابحث عن أغنية أو فنان',
-                  style: TextStyle(fontSize: 13, color: kMuted)),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+              child: const Icon(Icons.search, size: 20, color: kInk),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text('دوّر على أغنية أو فنان',
+                  style: TextStyle(fontSize: 14, color: kMuted)),
             ),
           ],
         ),
@@ -308,7 +294,6 @@ class _SearchPill extends StatelessWidget {
   }
 }
 
-/// شريط التصنيفات: خلفية رمادية وفيه شريحة بيضا للتصنيف المفتوح.
 class _Chips extends StatelessWidget {
   final List<String> items;
   final String active;
@@ -316,117 +301,100 @@ class _Chips extends StatelessWidget {
   const _Chips({required this.items, required this.active, required this.onTap});
   @override
   Widget build(BuildContext context) {
+    return SizedBox(
+      height: 42,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (c, i) {
+          final label = items[i];
+          final on = label == active;
+          return GestureDetector(
+            onTap: () => onTap(label),
+            child: Container(
+              alignment: Alignment.center,
+              padding: EdgeInsets.symmetric(horizontal: on ? 20 : 10),
+              decoration: BoxDecoration(
+                color: on ? kPill : Colors.transparent,
+                borderRadius: BorderRadius.circular(21),
+              ),
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      color: on ? kInk : kMuted,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// الكارت المميز: أسطوانة (فينيل) على اليمين + اسم الألبوم + زر تشغيل.
+class FeaturedCard extends StatelessWidget {
+  final Track track;
+  final String label;
+  final VoidCallback onPlay;
+  const FeaturedCard({super.key, required this.track, required this.label, required this.onPlay});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: kTrack, borderRadius: BorderRadius.circular(99)),
+      height: 140,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
       child: Row(
         children: [
-          for (final c in items)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onTap(c),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: c == active ? kCard : Colors.transparent,
-                    borderRadius: BorderRadius.circular(99),
-                    boxShadow: c == active ? const [kShadowSoft] : null,
-                  ),
-                  child: Text(c,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: c == active ? kTeal : kMuted,
-                          fontWeight: c == active ? FontWeight.w700 : FontWeight.w400)),
-                ),
-              ),
+          GestureDetector(
+            onTap: onPlay,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+              child: const Icon(Icons.play_arrow, color: kInk, size: 24),
             ),
+          ),
+          const Spacer(),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11, color: kMuted)),
+              const SizedBox(height: 4),
+              Text(track.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700, color: kInk)),
+              const SizedBox(height: 2),
+              Text(track.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: kMuted)),
+            ],
+          ),
+          const SizedBox(width: 18),
+          SizedBox(
+            width: 108,
+            height: 108,
+            child: CustomPaint(painter: _VinylPainter()),
+          ),
         ],
       ),
     );
   }
 }
 
-/// الكارت المميز: تيل بتدرّج + دوائر + عنوان + زر تشغيل أبيض.
-class FeaturedCard extends StatelessWidget {
-  final Track track;
-  final String subtitle;
-  final VoidCallback onPlay;
-  const FeaturedCard({super.key, required this.track, required this.subtitle, required this.onPlay});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: SizedBox(
-        height: 146,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(painter: _FeaturedPainter()),
-            Positioned(
-              right: 24,
-              bottom: 20,
-              left: 90,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 3),
-                  Text(subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11)),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 18,
-              bottom: 18,
-              child: GestureDetector(
-                onTap: onPlay,
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6))],
-                  ),
-                  child: const Icon(Icons.play_arrow, color: kTeal, size: 26),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FeaturedPainter extends CustomPainter {
+class _VinylPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = kTeal);
-    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.62,
-        Paint()..color = kTealDeep);
-    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.41,
-        Paint()..color = kTealBright);
-    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.21,
-        Paint()..color = const Color(0xFFFDE68A));
-    final wave = Path()
-      ..moveTo(0, size.height)
-      ..lineTo(0, size.height * 0.72)
-      ..quadraticBezierTo(size.width * 0.26, size.height * 0.45, size.width * 0.53, size.height * 0.74)
-      ..quadraticBezierTo(size.width * 0.8, size.height, size.width, size.height * 0.62)
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(wave, Paint()..color = const Color(0xA6042F2E));
+    final c = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(c, size.width * 0.5, Paint()..color = kCard2);
+    canvas.drawCircle(c, size.width * 0.36, Paint()..color = kInk);
+    canvas.drawCircle(c, size.width * 0.09, Paint()..color = kCard2);
+    canvas.drawCircle(c, size.width * 0.045, Paint()..color = kInk);
   }
 
   @override
@@ -439,8 +407,8 @@ class _FeaturedPainter extends CustomPainter {
 class TrackRow extends StatefulWidget {
   final Track track;
   final List<Track> list;
-  final String? trailingNote;
-  const TrackRow({super.key, required this.track, required this.list, this.trailingNote});
+  final bool showDownload;
+  const TrackRow({super.key, required this.track, required this.list, this.showDownload = true});
 
   @override
   State<TrackRow> createState() => _TrackRowState();
@@ -449,12 +417,10 @@ class TrackRow extends StatefulWidget {
 class _TrackRowState extends State<TrackRow> {
   StreamSubscription? _sub;
   double? _pct;
-  bool _fav = false;
 
   @override
   void initState() {
     super.initState();
-    _fav = Store.I.isFav(widget.track.id);
     _sub = YtService.I.progress.listen((e) {
       if (e['id'] == widget.track.id && mounted) {
         setState(() => _pct = (e['pct'] as num?)?.toDouble());
@@ -479,7 +445,7 @@ class _TrackRowState extends State<TrackRow> {
       if (mounted) {
         setState(() => _pct = null);
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('التنزيل فشل: $e'), backgroundColor: kInk));
+            SnackBar(content: Text('التنزيل فشل: $e'), backgroundColor: kCard));
       }
     }
   }
@@ -488,84 +454,76 @@ class _TrackRowState extends State<TrackRow> {
   Widget build(BuildContext context) {
     final p = PlayerService.I;
     final isCurrent = p.current?.id == widget.track.id;
-    final playing = isCurrent && p.player.playing;
     final saved = Store.I.isDownloaded(widget.track.id);
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: kCard,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: kBorder),
-        boxShadow: const [kShadowSoft],
-      ),
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Image.network(widget.track.thumb,
-                width: 48,
-                height: 48,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                    width: 48, height: 48, color: kSoft, child: const Icon(Icons.music_note, color: kTeal))),
-          ),
-          const SizedBox(width: 12),
+          if (widget.showDownload) ...[
+            GestureDetector(
+              onTap: () => _play(context),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: Icon(isCurrent && p.player.playing ? Icons.pause : Icons.play_arrow,
+                    size: 22, color: kInk),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: saved ? null : _download,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: _pct != null
+                    ? Center(
+                        child: Text('${_pct!.toInt()}',
+                            style: const TextStyle(fontSize: 10, color: kInk)))
+                    : Icon(saved ? Icons.check : Icons.download,
+                        size: 20, color: kInk),
+              ),
+            ),
+          ],
+          const Spacer(),
           Expanded(
+            flex: 4,
             child: GestureDetector(
               onTap: () => _play(context),
               behavior: HitTestBehavior.opaque,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(widget.track.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-                  const SizedBox(height: 3),
-                  Text(widget.trailingNote ?? widget.track.artist,
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
+                  const SizedBox(height: 2),
+                  Text(widget.track.artist,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11, color: kMuted)),
+                      style: const TextStyle(fontSize: 12, color: kMuted)),
                 ],
               ),
             ),
           ),
-          if (_pct != null)
-            SizedBox(
-              width: 40,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: LinearProgressIndicator(
-                        value: _pct! / 100, minHeight: 4, backgroundColor: kTrack, valueColor: const AlwaysStoppedAnimation(kTeal)),
-                  ),
-                  const SizedBox(height: 3),
-                  Text('${_pct!.toInt()}%', style: const TextStyle(fontSize: 9, color: kTeal)),
-                ],
-              ),
-            )
-          else
-            IconButton(
-              onPressed: saved ? null : _download,
-              icon: Icon(saved ? Icons.check_circle : Icons.download_outlined,
-                  size: 20, color: saved ? kTeal : kMuted),
-              splashRadius: 20,
-            ),
-          GestureDetector(
-            onTap: () => _play(context),
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(color: playing ? kTeal : kSoft, shape: BoxShape.circle),
-              child: Icon(playing ? Icons.pause : Icons.play_arrow,
-                  size: 19, color: playing ? Colors.white : kTeal),
-            ),
+          const SizedBox(width: 12),
+          ClipOval(
+            child: Image.network(widget.track.thumb,
+                width: 52,
+                height: 52,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                    width: 52,
+                    height: 52,
+                    color: kCard2,
+                    child: const Icon(Icons.music_note, color: kMuted, size: 22))),
           ),
-          const SizedBox(width: 4),
         ],
       ),
     );
@@ -584,7 +542,7 @@ class _TrackRowState extends State<TrackRow> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kInk));
+            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kCard));
       }
     }
   }
@@ -649,32 +607,38 @@ class SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final showRecent = _results.isEmpty && _error == null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 190),
       children: [
         Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          decoration: BoxDecoration(
-              color: kCard, borderRadius: BorderRadius.circular(23), boxShadow: const [kShadowSoft]),
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(27)),
           child: Row(
             children: [
-              const Icon(Icons.search, size: 20, color: kMuted),
-              const SizedBox(width: 10),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: const Icon(Icons.search, size: 20, color: kInk),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   controller: _ctrl,
                   focusNode: _focus,
                   textInputAction: TextInputAction.search,
-                  style: const TextStyle(fontSize: 13, color: kInk),
+                  style: const TextStyle(fontSize: 14, color: kInk),
                   decoration: const InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
-                    hintText: 'ابحث عن أغنية أو فنان',
-                    hintStyle: TextStyle(fontSize: 13, color: kMuted),
+                    hintText: 'دوّر على أغنية أو فنان',
+                    hintStyle: TextStyle(fontSize: 14, color: kMuted),
                   ),
                   onSubmitted: _search,
                   onChanged: (v) {
+                    setState(() {});
                     _debounce?.cancel();
                     _debounce = Timer(const Duration(milliseconds: 500), () {
                       if (v.trim().length >= 2) _search(v);
@@ -689,59 +653,63 @@ class SearchScreenState extends State<SearchScreen> {
                     setState(() => _results = []);
                   },
                   child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: const BoxDecoration(color: kTrack, shape: BoxShape.circle),
-                    child: const Icon(Icons.close, size: 13, color: kMuted),
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                    child: const Icon(Icons.close, size: 16, color: kInk),
                   ),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        if (_results.isEmpty && _error == null && Store.I.recent.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6),
-            child: Text('آخر بحث',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: Store.I.recent
-                .map((q) => GestureDetector(
-                      onTap: () {
-                        _ctrl.text = q;
-                        _search(q);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                            color: kCard,
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(color: kBorder)),
-                        child: Text(q, style: const TextStyle(fontSize: 12, color: kMuted)),
-                      ),
-                    ))
-                .toList(),
-          ),
+        const SizedBox(height: 16),
+        if (showRecent && Store.I.recent.isNotEmpty) ...[
+          ...Store.I.recent.map((q) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GestureDetector(
+                  onTap: () {
+                    _ctrl.text = q;
+                    _search(q);
+                  },
+                  child: Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration:
+                        BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration:
+                              const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                          child: const Icon(Icons.history, size: 17, color: kInk),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(q,
+                              style: const TextStyle(fontSize: 15, color: kInk)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )),
         ],
         if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator(color: kTeal)),
+            child: Center(child: CircularProgressIndicator(color: kInk)),
           )
         else if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 30),
-            child: Center(
-                child: Text(_error!, style: const TextStyle(color: kMuted))),
+            child: Center(child: Text(_error!, style: const TextStyle(color: kMuted))),
           )
         else
           ..._results.map((t) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: TrackRow(track: t, list: _results),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TrackRow(track: t, list: _results, showDownload: false),
               )),
       ],
     );
@@ -781,30 +749,30 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget build(BuildContext context) {
     final list = Store.I.downloads;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 190),
       children: [
         Row(
           children: [
             const Text('التنزيلات',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk)),
             const Spacer(),
             Text('${(_bytes / 1048576).toStringAsFixed(1)} ميجا',
-                style: const TextStyle(fontSize: 12, color: kTeal)),
+                style: const TextStyle(fontSize: 13, color: kMuted)),
           ],
         ),
         const SizedBox(height: 4),
         Text('${list.length} أغنية محفوظة على جهازك',
-            style: const TextStyle(fontSize: 12, color: kMuted)),
-        const SizedBox(height: 14),
+            style: const TextStyle(fontSize: 13, color: kMuted)),
+        const SizedBox(height: 16),
         if (list.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(
-                child: Text('مفيش حاجة محفوظة لسه. دوس التنزيل على أي أغنية.',
-                    style: TextStyle(color: kMuted, fontSize: 13))),
+                child: Text('مفيش حاجة محفوظة لسه.',
+                    style: TextStyle(color: kMuted, fontSize: 14))),
           ),
         ...list.map((t) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Dismissible(
                 key: ValueKey(t.id),
                 direction: DismissDirection.endToStart,
@@ -815,11 +783,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 },
                 background: Container(
                   alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.only(left: 20),
-                  decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(30)),
-                  child: const Icon(Icons.delete_outline, color: Color(0xFFB91C1C)),
+                  padding: const EdgeInsets.only(left: 22),
+                  decoration:
+                      BoxDecoration(color: const Color(0xFF2A1414), borderRadius: BorderRadius.circular(26)),
+                  child: const Icon(Icons.delete_outline, color: Color(0xFFEF4444)),
                 ),
-                child: TrackRow(track: t, list: list),
+                child: TrackRow(track: t, list: list, showDownload: false),
               ),
             )),
       ],
@@ -828,7 +797,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 }
 
 /* ============================================================
-   المفضلة وقوائم التشغيل
+   المكتبة
    ============================================================ */
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -842,44 +811,42 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 190),
       children: [
+        const Text('مكتبتي',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 16),
         const Text('المفضلة',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
-        const SizedBox(height: 12),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 10),
         if (Store.I.favorites.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
+            padding: EdgeInsets.symmetric(vertical: 14),
             child: Text('مفيش مفضلة لسه.', style: TextStyle(color: kMuted, fontSize: 13)),
           ),
         ...Store.I.favorites.map((t) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: TrackRow(
-                track: t,
-                list: Store.I.favorites,
-                trailingNote: '${t.artist} · ${t.durationText}',
-              ),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TrackRow(track: t, list: Store.I.favorites, showDownload: false),
             )),
         const SizedBox(height: 22),
         const Text('قوائم التشغيل',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                    color: kCard, borderRadius: BorderRadius.circular(22), border: Border.all(color: kBorder)),
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(25)),
                 child: TextField(
                   controller: _name,
-                  style: const TextStyle(fontSize: 13, color: kInk),
+                  style: const TextStyle(fontSize: 14, color: kInk),
                   decoration: const InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     hintText: 'اسم قائمة جديدة…',
-                    hintStyle: TextStyle(fontSize: 13, color: kMuted),
+                    hintStyle: TextStyle(fontSize: 14, color: kMuted),
                   ),
                 ),
               ),
@@ -895,12 +862,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 setState(() {});
               },
               child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                decoration: BoxDecoration(color: kTeal, borderRadius: BorderRadius.circular(22)),
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                decoration: BoxDecoration(color: kPill, borderRadius: BorderRadius.circular(25)),
                 alignment: Alignment.center,
                 child: const Text('إنشاء',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                    style: TextStyle(color: kInk, fontWeight: FontWeight.w700, fontSize: 14)),
               ),
             ),
           ],
@@ -908,23 +875,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const SizedBox(height: 12),
         ...Store.I.playlists.map((p) => Container(
               margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(
-                  color: kCard, borderRadius: BorderRadius.circular(24), border: Border.all(color: kBorder)),
-              child: ExpansionTile(
-                shape: const Border(),
-                collapsedShape: const Border(),
-                iconColor: kTeal,
-                collapsedIconColor: kMuted,
-                title: Text(p.name,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
-                subtitle: Text('${p.tracks.length} أغنية',
-                    style: const TextStyle(fontSize: 11, color: kMuted)),
-                children: p.tracks
-                    .map((t) => Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-                          child: TrackRow(track: t, list: p.tracks),
-                        ))
-                    .toList(),
+              decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(24)),
+              child: Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  iconColor: kInk,
+                  collapsedIconColor: kMuted,
+                  title: Text(p.name,
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
+                  subtitle: Text('${p.tracks.length} أغنية',
+                      style: const TextStyle(fontSize: 12, color: kMuted)),
+                  children: p.tracks
+                      .map((t) => Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                            child: TrackRow(track: t, list: p.tracks, showDownload: false),
+                          ))
+                      .toList(),
+                ),
               ),
             )),
       ],
@@ -968,22 +938,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(
         backgroundColor: kPage,
         elevation: 0,
+        centerTitle: false,
         title: const Text('الإعدادات',
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: kInk)),
         iconTheme: const IconThemeData(color: kInk),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
         children: [
           _card([
-            _row('التنزيلات', '${Store.I.downloads.length} أغنية · ${(_bytes / 1048576).toStringAsFixed(1)} ميجا'),
+            _row('التنزيلات', '${Store.I.downloads.length} أغنية'),
+            _row('المساحة', '${(_bytes / 1048576).toStringAsFixed(1)} ميجا'),
             _row('المفضلة', '${Store.I.favorites.length} أغنية'),
             _row('قوائم التشغيل', '${Store.I.playlists.length} قائمة'),
           ]),
           const SizedBox(height: 12),
           _card([
-            _row('المصدر', 'يوتيوب — تشغيل وتنزيل على الجهاز'),
-            _row('الذاكرة', 'محفوظة على جهازك بس'),
+            _row('المصدر', 'يوتيوب'),
+            _row('التشغيل', 'على الجهاز — من غير سيرفر'),
           ]),
           const SizedBox(height: 12),
           GestureDetector(
@@ -995,28 +967,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _calc();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('مسحت كل التنزيلات'), backgroundColor: kInk));
+                    const SnackBar(content: Text('مسحت كل التنزيلات'), backgroundColor: kCard));
               }
             },
             child: Container(
-              height: 52,
-              decoration: BoxDecoration(
-                  color: kCard, borderRadius: BorderRadius.circular(26), border: Border.all(color: kBorder)),
+              height: 56,
+              decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.delete_outline, color: Color(0xFFB91C1C), size: 20),
+                  Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 20),
                   SizedBox(width: 8),
                   Text('مسح كل التنزيلات',
-                      style: TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w700, fontSize: 13)),
+                      style: TextStyle(color: Color(0xFFEF4444), fontSize: 14)),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           const Center(
-            child: Text('صدى · 1.0.0',
-                style: TextStyle(fontSize: 11, color: kMuted)),
+            child: Text('صدى · 1.0.0', style: TextStyle(fontSize: 12, color: kMuted)),
           ),
         ],
       ),
@@ -1024,23 +994,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _card(List<Widget> children) => Container(
-        decoration: BoxDecoration(
-            color: kCard, borderRadius: BorderRadius.circular(24), border: Border.all(color: kBorder)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(24)),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
         child: Column(children: children),
       );
 
   Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            Text(label, style: const TextStyle(fontSize: 13, color: kInk, fontWeight: FontWeight.w600)),
+            Text(label, style: const TextStyle(fontSize: 14, color: kInk)),
             const Spacer(),
-            Flexible(
-              child: Text(value,
-                  textAlign: TextAlign.left,
-                  style: const TextStyle(fontSize: 12, color: kMuted)),
-            ),
+            Text(value, style: const TextStyle(fontSize: 13, color: kMuted)),
           ],
         ),
       );
@@ -1063,6 +1028,7 @@ class _PlayingScreenState extends State<PlayingScreen> {
     if (t == null) {
       return const Scaffold(body: Center(child: Text('مفيش أغنية شغالة')));
     }
+    final next = (p.index + 1 < p.queue.length) ? p.queue[p.index + 1] : null;
     return Scaffold(
       backgroundColor: kPage,
       appBar: AppBar(
@@ -1070,6 +1036,10 @@ class _PlayingScreenState extends State<PlayingScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: kInk),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.expand_more, color: kInk),
+          ),
           IconButton(
             onPressed: () => showModalBottomSheet(
               context: context,
@@ -1080,11 +1050,11 @@ class _PlayingScreenState extends State<PlayingScreen> {
                   padding: const EdgeInsets.all(14),
                   children: [
                     const Text('قائمة الانتظار',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk)),
                     const SizedBox(height: 10),
                     ...p.queue.asMap().entries.map((e) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: TrackRow(track: e.value, list: p.queue),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: TrackRow(track: e.value, list: p.queue, showDownload: false),
                         )),
                   ],
                 ),
@@ -1095,30 +1065,53 @@ class _PlayingScreenState extends State<PlayingScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(32),
-            child: Image.network(t.thumb,
-                height: 296,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                    height: 296, color: kSoft, child: const Icon(Icons.music_note, size: 60, color: kTeal))),
+          Center(
+            child: SizedBox(
+              width: 320,
+              height: 320,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  ClipOval(
+                    child: Image.network(t.thumb,
+                        width: 320,
+                        height: 320,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            Container(width: 320, height: 320, color: kCard2)),
+                  ),
+                  Container(
+                    width: 320,
+                    height: 320,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [Color(0xCC0F0F0F), Color(0x330F0F0F)],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(
+                    width: 280,
+                    height: 70,
+                    child: Viz(height: 70, color: kInk),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           Text(t.title,
-              textAlign: TextAlign.center,
+              textAlign: TextAlign.right,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: kInk)),
-          const SizedBox(height: 5),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk)),
+          const SizedBox(height: 4),
           Text(t.artist,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: kMuted)),
-          const SizedBox(height: 14),
-          const Viz(height: 56),
-          const SizedBox(height: 6),
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 14, color: kMuted)),
+          const SizedBox(height: 16),
           StreamBuilder<Duration>(
             stream: p.player.positionStream,
             builder: (c, s) {
@@ -1130,12 +1123,12 @@ class _PlayingScreenState extends State<PlayingScreen> {
                 children: [
                   SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      trackHeight: 4,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                      activeTrackColor: kTeal,
-                      inactiveTrackColor: const Color(0xFFE5E7EB),
-                      thumbColor: kTeal,
+                      activeTrackColor: kInk,
+                      inactiveTrackColor: const Color(0xFF3A3A3A),
+                      thumbColor: kInk,
                     ),
                     child: Slider(
                       value: val,
@@ -1144,12 +1137,12 @@ class _PlayingScreenState extends State<PlayingScreen> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(_fmt(pos), style: const TextStyle(fontSize: 11, color: kMuted)),
-                        Text(_fmt(dur), style: const TextStyle(fontSize: 11, color: kMuted)),
+                        Text(_fmt(pos), style: const TextStyle(fontSize: 12, color: kMuted)),
+                        Text(_fmt(dur), style: const TextStyle(fontSize: 12, color: kMuted)),
                       ],
                     ),
                   ),
@@ -1157,18 +1150,17 @@ class _PlayingScreenState extends State<PlayingScreen> {
               );
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              IconButton(
-                onPressed: () => setState(p.toggleShuffle),
-                icon: Icon(Icons.shuffle, size: 20, color: p.shuffle ? kTeal : kMuted),
+              _roundBtn(
+                icon: Icons.shuffle,
+                size: 46,
+                active: p.shuffle,
+                onTap: () => setState(p.toggleShuffle),
               ),
-              IconButton(
-                onPressed: () => p.next(step: -1),
-                icon: const Icon(Icons.skip_previous, size: 30, color: kInk),
-              ),
+              _roundBtn(icon: Icons.skip_previous, size: 50, onTap: () => p.next(step: -1)),
               StreamBuilder<PlayerState>(
                 stream: p.player.playerStateStream,
                 builder: (c, s) {
@@ -1176,27 +1168,50 @@ class _PlayingScreenState extends State<PlayingScreen> {
                   return GestureDetector(
                     onTap: () => p.toggle(),
                     child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: const BoxDecoration(color: kTeal, shape: BoxShape.circle),
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
                       child: Icon(playing ? Icons.pause : Icons.play_arrow,
-                          color: Colors.white, size: 34),
+                          color: kInk, size: 38),
                     ),
                   );
                 },
               ),
-              IconButton(
-                onPressed: () => p.next(),
-                icon: const Icon(Icons.skip_next, size: 30, color: kInk),
-              ),
-              IconButton(
-                onPressed: () => setState(p.cycleRepeat),
-                icon: Icon(p.repeatMode == 2 ? Icons.repeat_one : Icons.repeat,
-                    size: 20, color: p.repeatMode == 0 ? kMuted : kTeal),
+              _roundBtn(icon: Icons.skip_next, size: 50, onTap: () => p.next()),
+              _roundBtn(
+                icon: p.repeatMode == 2 ? Icons.repeat_one : Icons.repeat,
+                size: 46,
+                active: p.repeatMode != 0,
+                onTap: () => setState(p.cycleRepeat),
               ),
             ],
           ),
+          if (next != null) ...[
+            const SizedBox(height: 22),
+            const Text('التالي في القائمة',
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 12, color: kMuted)),
+            const SizedBox(height: 8),
+            TrackRow(track: next, list: p.queue, showDownload: false),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _roundBtn({
+    required IconData icon,
+    required double size,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+        child: Icon(icon, size: size * 0.42, color: active ? kInk : kMuted),
       ),
     );
   }
@@ -1208,7 +1223,8 @@ class _PlayingScreenState extends State<PlayingScreen> {
 /// مؤشر ترددات حقيقي من صوت المشغل (Android Visualizer).
 class Viz extends StatefulWidget {
   final double height;
-  const Viz({super.key, this.height = 56});
+  final Color color;
+  const Viz({super.key, this.height = 70, this.color = kInk});
   @override
   State<Viz> createState() => _VizState();
 }
@@ -1217,7 +1233,7 @@ class _VizState extends State<Viz> {
   static const _viz = MethodChannel('sada/viz');
   static const _stream = EventChannel('sada/vizStream');
   StreamSubscription? _sub;
-  List<int> _bars = List<int>.filled(40, 0);
+  List<int> _bars = List<int>.filled(36, 0);
   bool _started = false;
 
   @override
@@ -1258,26 +1274,30 @@ class _VizState extends State<Viz> {
     return SizedBox(
       height: widget.height,
       width: double.infinity,
-      child: CustomPaint(painter: _VizPainter(_bars)),
+      child: CustomPaint(painter: _VizPainter(_bars, widget.color)),
     );
   }
 }
 
 class _VizPainter extends CustomPainter {
   final List<int> bars;
-  _VizPainter(this.bars);
+  final Color color;
+  _VizPainter(this.bars, this.color);
   @override
   void paint(Canvas canvas, Size size) {
     final n = bars.isEmpty ? 1 : bars.length;
     final bw = size.width / n;
     for (var i = 0; i < n; i++) {
       final v = (bars[i].clamp(0, 255)) / 255.0;
-      final h = math.max(3.0, v * size.height);
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(i * bw + bw * 0.2, (size.height - h) / 2, bw * 0.6, h),
-        const Radius.circular(2),
+      final h = math.max(4.0, v * size.height);
+      canvas.drawLine(
+        Offset(i * bw + bw / 2, (size.height - h) / 2),
+        Offset(i * bw + bw / 2, (size.height + h) / 2),
+        Paint()
+          ..color = color.withValues(alpha: .45 + v * .55)
+          ..strokeWidth = math.max(1.6, bw * 0.18)
+          ..strokeCap = StrokeCap.round,
       );
-      canvas.drawRRect(rect, Paint()..color = kTeal.withValues(alpha: .35 + v * .65));
     }
   }
 
@@ -1286,7 +1306,7 @@ class _VizPainter extends CustomPainter {
 }
 
 /* ============================================================
-   المشغل المصغّر العائم
+   المشغل المصغّر
    ============================================================ */
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
@@ -1298,66 +1318,60 @@ class MiniPlayer extends StatelessWidget {
       stream: p.currentStream,
       builder: (context, snap) {
         final t = p.current;
-        if (t == null) return const SizedBox(height: 84);
+        if (t == null) return const SizedBox(height: 96);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 84),
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 88),
           child: GestureDetector(
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const PlayingScreen())),
             child: Container(
-              height: 60,
-              decoration: BoxDecoration(
-                color: kCard,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 24, offset: Offset(0, 8))],
-              ),
+              height: 72,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
               child: Row(
                 children: [
-                  const SizedBox(width: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: Image.network(t.thumb,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(width: 44, height: 44, color: kSoft)),
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(t.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
-                        const SizedBox(height: 2),
-                        Text(t.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, color: kMuted)),
-                      ],
+                  GestureDetector(
+                    onTap: () => p.toggle(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                      child: StreamBuilder<PlayerState>(
+                        stream: p.player.playerStateStream,
+                        builder: (c, s) {
+                          final playing = s.data?.playing ?? false;
+                          return Icon(playing ? Icons.pause : Icons.play_arrow,
+                              size: 22, color: kInk);
+                        },
+                      ),
                     ),
                   ),
-                  StreamBuilder<PlayerState>(
-                    stream: p.player.playerStateStream,
-                    builder: (c, s) {
-                      final playing = s.data?.playing ?? false;
-                      return GestureDetector(
-                        onTap: () => p.toggle(),
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          margin: const EdgeInsets.only(left: 6),
-                          decoration: const BoxDecoration(color: kTeal, shape: BoxShape.circle),
-                          child: Icon(playing ? Icons.pause : Icons.play_arrow,
-                              color: Colors.white, size: 19),
-                        ),
-                      );
-                    },
+                  const Spacer(),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(t.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
+                      const SizedBox(height: 2),
+                      Text(t.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: kMuted)),
+                    ],
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
+                  ClipOval(
+                    child: Image.network(t.thumb,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            Container(width: 52, height: 52, color: kCard2)),
+                  ),
                 ],
               ),
             ),
@@ -1369,7 +1383,7 @@ class MiniPlayer extends StatelessWidget {
 }
 
 /* ============================================================
-   التاب بار العائم (٤ أيقونات، المفتوح في pill تيل)
+   التاب بار
    ============================================================ */
 class SadaNav extends StatefulWidget {
   final int index;
@@ -1381,15 +1395,21 @@ class SadaNav extends StatefulWidget {
 }
 
 class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
-  static const _items = <(IconData, String)>[
-    (Icons.home_rounded, 'الرئيسية'),
-    (Icons.search_rounded, 'البحث'),
-    (Icons.download_rounded, 'التنزيلات'),
-    (Icons.favorite_rounded, 'المفضلة'),
+  static const _items = <IconData>[
+    Icons.home_outlined,
+    Icons.search_rounded,
+    Icons.download_outlined,
+    Icons.favorite_border_rounded,
+  ];
+  static const _itemsOn = <IconData>[
+    Icons.home_rounded,
+    Icons.search_rounded,
+    Icons.download_rounded,
+    Icons.favorite_rounded,
   ];
 
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
 
   @override
   void initState() {
@@ -1412,19 +1432,13 @@ class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.of(context).padding.bottom * 0.4),
+      padding: EdgeInsets.fromLTRB(18, 0, 18, 14 + MediaQuery.of(context).padding.bottom * 0.4),
       child: Container(
-        height: 68,
-        decoration: BoxDecoration(
-          color: kCard,
-          borderRadius: BorderRadius.circular(34),
-          boxShadow: const [BoxShadow(color: Color(0x240F172A), blurRadius: 30, offset: Offset(0, 10))],
-        ),
+        height: 66,
+        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(33)),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            for (var i = 0; i < _items.length; i++) _item(i),
-          ],
+          children: [for (var i = 0; i < _items.length; i++) _item(i)],
         ),
       ),
     );
@@ -1439,22 +1453,22 @@ class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
         animation: _c,
         builder: (context, _) {
           final t = _c.value;
-          final scale = active ? 1 + 0.14 * math.sin(math.pi * math.min(1, t * 1.5)) : 1.0;
+          final scale = active ? 1 + 0.12 * math.sin(math.pi * math.min(1, t * 1.5)) : 1.0;
           return SizedBox(
-            width: 62,
+            width: 66,
             height: 44,
             child: Center(
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: active ? 60 : 44,
+                duration: const Duration(milliseconds: 180),
+                width: active ? 62 : 46,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: active ? kTeal : Colors.transparent,
+                  color: active ? kPill : Colors.transparent,
                   borderRadius: BorderRadius.circular(21),
                 ),
                 child: Transform.scale(
                   scale: scale,
-                  child: Icon(_items[i].$1, size: 21, color: active ? Colors.white : kGray),
+                  child: Icon(active ? _itemsOn[i] : _items[i], size: 22, color: active ? kInk : kMuted),
                 ),
               ),
             ),
