@@ -25,6 +25,13 @@ class AppLog {
   static String? _filePath;
   static bool _initTried = false;
 
+  static final Set<String> _seen = <String>{};
+
+  /// يسجّل مرة واحدة بس لكل مفتاح (عشان نبني سجل مفيد من غير سبام).
+  static void once(String key, String msg) {
+    if (_seen.add(key)) write(msg);
+  }
+
   static void write(String msg) {
     final ts = DateTime.now().toIso8601String().substring(11, 19);
     final line = '$ts  $msg';
@@ -104,6 +111,21 @@ void main() {
   );
 }
 
+/// بيسجل كل انتقال بين الشاشات في السجل.
+class LogNavObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    AppLog.write('route push: ${route.settings.name ?? route.runtimeType}');
+    super.didPush(route, previousRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    AppLog.write('route pop: ${route.settings.name ?? route.runtimeType}');
+    super.didPop(route, previousRoute);
+  }
+}
+
 class SadaApp extends StatelessWidget {
   const SadaApp({super.key});
 
@@ -124,6 +146,7 @@ class SadaApp extends StatelessWidget {
         fontFamily: 'Tajawal',
         splashFactory: NoSplash.splashFactory,
       ),
+      navigatorObservers: [LogNavObserver()],
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox(),
@@ -158,6 +181,15 @@ class _HomeShellState extends State<HomeShell> {
   Future<void> _init() async {
     AppLog.write('init: start');
     try {
+      await _initInner();
+    } catch (e) {
+      AppLog.write('init: FATAL $e');
+      if (mounted) setState(() => _initError = 'التهيئة فشلت: $e');
+    }
+  }
+
+  Future<void> _initInner() async {
+    try {
       YtService.I.bind();
       AppLog.write('init: channels bound');
     } catch (e) {
@@ -171,7 +203,11 @@ class _HomeShellState extends State<HomeShell> {
       _initError = 'التخزين المحلي مش شغال';
     }
     if (!mounted) return;
+    AppLog.write('init: done, rendering shell');
     setState(() => _tick++);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppLog.write('ui: shell frame drawn');
+    });
   }
 
   void _openLog() {
@@ -180,6 +216,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    AppLog.once('shell_build', 'ui: shell build');
     final pages = [
       const HomeScreen(),
       SearchScreen(key: _searchKey),
@@ -270,6 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load(String cat) async {
+    AppLog.write('home: load "$cat"');
     setState(() {
       _cat = cat;
       _loading = true;
@@ -287,6 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (i < l.length && seen.add(l[i].id)) out.add(l[i]);
         }
       }
+      AppLog.write('home: got ${out.length} tracks for "$cat"');
       if (!mounted) return;
       setState(() {
         _tracks = out;
@@ -294,6 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (out.isEmpty) _error = 'مفيش نتايج. اتأكد من النت وجرّب تاني.';
       });
     } catch (e) {
+      AppLog.write('home: load failed $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -306,6 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppLog.once('home_build', 'ui: home build');
     final featured = _tracks.isNotEmpty ? _tracks.first : null;
     return RefreshIndicator(
       color: kInk,
@@ -1230,6 +1271,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppLog.once('settings_build', 'ui: settings build');
     final usedMb = (_bytes / 1048576).toStringAsFixed(1);
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 200),
@@ -1429,6 +1471,7 @@ class _PlayingScreenState extends State<PlayingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    AppLog.once('playing_build', 'ui: playing build');
     final p = PlayerService.I;
     final t = p.current;
     if (t == null) {
@@ -1808,6 +1851,7 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AppLog.once('mini_build', 'ui: mini player build');
     final p = PlayerService.I;
     return StreamBuilder<Track?>(
       stream: p.currentStream,
@@ -2377,6 +2421,10 @@ class _LogScreenState extends State<LogScreen> {
         iconTheme: const IconThemeData(color: kInk),
         title: const Text('سجل التشخيص', style: TextStyle(fontSize: 16, color: kInk)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: kMuted),
+            onPressed: _load,
+          ),
           IconButton(
             icon: const Icon(Icons.copy, color: kMuted),
             onPressed: () async {
