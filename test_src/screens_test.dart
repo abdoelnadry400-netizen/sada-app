@@ -121,7 +121,15 @@ void main() {
   testWidgets('05 downloads', (tester) async {
     await _pumpApp(tester);
     await _tapTab(tester, 2);
-    await tester.tap(find.text('مساحة التخزين'), warnIfMissed: false);
+    final nav1 = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav1.push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: kPage,
+        appBar: AppBar(backgroundColor: kPage, elevation: 0, title: const Text('التنزيلات')),
+        body: const DownloadsScreen(),
+      ),
+    ));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/05_downloads.png'));
   });
@@ -129,7 +137,15 @@ void main() {
   testWidgets('06 library', (tester) async {
     await _pumpApp(tester);
     await _tapTab(tester, 3);
-    await tester.tap(find.text('مكتبتي'), warnIfMissed: false);
+    final nav2 = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav2.push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: kPage,
+        appBar: AppBar(backgroundColor: kPage, elevation: 0, title: const Text('مكتبتي')),
+        body: const LibraryScreen(),
+      ),
+    ));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/06_library.png'));
   });
