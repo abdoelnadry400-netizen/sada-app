@@ -1,0 +1,33 @@
+name: screens
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Scaffold project
+        run: |
+          flutter create --platforms=android --org com.rom2na --project-name esma3 .
+          cp -f app_src/pubspec.yaml pubspec.yaml
+          rm -rf lib && mkdir -p lib
+          cp -f app_src/lib/*.dart lib/
+          rm -rf test && mkdir -p test
+          cp -f test_src/screens_test.dart test/screens_test.dart
+      - name: Golden screenshots
+        run: |
+          flutter pub get
+          flutter test --update-goldens test/screens_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: test/goldens/*.png
+          if-no-files-found: warn
