@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show PlatformDispatcher, parseSvgPathData;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1851,6 +1851,115 @@ class MiniPlayer extends StatelessWidget {
 /* ============================================================
    التاب بار
    ============================================================ */
+/// بارسر صغير لمسارات SVG (M/L/H/V/Q/C/Z والصور النسبية) عشان نستخدم نفس
+/// مسارات أيقونات ملف tabbar.html بالحرف.
+Path _svgPath(String d) {
+  final p = Path();
+  final toks = RegExp(r'[MmLlHhVvQqCcSsTtZz]|-?\d*\.?\d+(?:[eE][-+]?\d+)?')
+      .allMatches(d)
+      .map((m) => m.group(0)!)
+      .toList();
+  var i = 0;
+  double num() => double.parse(toks[i++]);
+  var cx = 0.0, cy = 0.0, sx = 0.0, sy = 0.0;
+  var cmd = '';
+  while (i < toks.length) {
+    final t = toks[i];
+    if (RegExp(r'^[A-Za-z]$').hasMatch(t)) {
+      cmd = t;
+      i++;
+      if (i >= toks.length) break;
+    }
+    switch (cmd) {
+      case 'M':
+        cx = num();
+        cy = num();
+        p.moveTo(cx, cy);
+        sx = cx;
+        sy = cy;
+        cmd = 'L';
+        break;
+      case 'm':
+        cx += num();
+        cy += num();
+        p.moveTo(cx, cy);
+        sx = cx;
+        sy = cy;
+        cmd = 'l';
+        break;
+      case 'L':
+        cx = num();
+        cy = num();
+        p.lineTo(cx, cy);
+        break;
+      case 'l':
+        cx += num();
+        cy += num();
+        p.lineTo(cx, cy);
+        break;
+      case 'H':
+        cx = num();
+        p.lineTo(cx, cy);
+        break;
+      case 'h':
+        cx += num();
+        p.lineTo(cx, cy);
+        break;
+      case 'V':
+        cy = num();
+        p.lineTo(cx, cy);
+        break;
+      case 'v':
+        cy += num();
+        p.lineTo(cx, cy);
+        break;
+      case 'Q':
+        {
+          final x1 = num(), y1 = num(), x = num(), y = num();
+          p.quadraticBezierTo(x1, y1, x, y);
+          cx = x;
+          cy = y;
+        }
+        break;
+      case 'q':
+        {
+          final x1 = cx + num(), y1 = cy + num(), x = cx + num(), y = cy + num();
+          p.quadraticBezierTo(x1, y1, x, y);
+          cx = x;
+          cy = y;
+        }
+        break;
+      case 'C':
+        {
+          final x1 = num(), y1 = num(), x2 = num(), y2 = num(), x = num(), y = num();
+          p.cubicTo(x1, y1, x2, y2, x, y);
+          cx = x;
+          cy = y;
+        }
+        break;
+      case 'c':
+        {
+          final x1 = cx + num(), y1 = cy + num();
+          final x2 = cx + num(), y2 = cy + num();
+          final x = cx + num(), y = cy + num();
+          p.cubicTo(x1, y1, x2, y2, x, y);
+          cx = x;
+          cy = y;
+        }
+        break;
+      case 'Z':
+      case 'z':
+        p.close();
+        cx = sx;
+        cy = sy;
+        break;
+      default:
+        i++;
+    }
+  }
+  return p;
+}
+
 const kNavBar = Color(0xFF161616);
 const kNavPill = Color(0xFF272727);
 const kNavStroke = Color(0xFF8C8C8C);
@@ -2003,17 +2112,17 @@ class _NavIconPainter extends CustomPainter {
   final double t;
   _NavIconPainter({required this.index, required this.active, required this.t});
 
-  static final Path _home = parseSvgPathData(
+  static final Path _home = _svgPath(
       'M4 10.8Q4 9.8 4.8 9.1L10.6 4.2Q12 3.1 13.4 4.2L19.2 9.1Q20 9.8 20 10.8V17.5Q20 20.5 17 20.5H7Q4 20.5 4 17.5Z');
-  static final Path _door = parseSvgPathData('M10 16.5h4');
+  static final Path _door = _svgPath('M10 16.5h4');
   static final Path _lens =
       Path()..addOval(Rect.fromCircle(center: const Offset(10.5, 10.5), radius: 6.5));
-  static final Path _handle = parseSvgPathData('M15.8 15.8L20 20');
+  static final Path _handle = _svgPath('M15.8 15.8L20 20');
   static final Path _face =
       Path()..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9));
-  static final Path _eye1 = parseSvgPathData('M9 9.5h.01');
-  static final Path _eye2 = parseSvgPathData('M15 9.5h.01');
-  static final Path _smile = parseSvgPathData('M8.5 14q3.5 3.5 7 0');
+  static final Path _eye1 = _svgPath('M9 9.5h.01');
+  static final Path _eye2 = _svgPath('M15 9.5h.01');
+  static final Path _smile = _svgPath('M8.5 14q3.5 3.5 7 0');
   static final Path _gearInner =
       Path()..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 3));
   static final Path _gear = _gearPath();
@@ -2039,7 +2148,7 @@ class _NavIconPainter extends CustomPainter {
       }
     }
     b.write('Z');
-    return parseSvgPathData(b.toString());
+    return _svgPath(b.toString());
   }
 
   double get _p {
