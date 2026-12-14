@@ -57,6 +57,9 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   bool ready = false;
+  final _exploreKey = GlobalKey<ExploreScreenState>();
+
+  int _pageFor(int t) => t <= 1 ? 0 : t - 1;
 
   @override
   void initState() {
@@ -77,30 +80,28 @@ class _HomeShellState extends State<HomeShell> {
         body: Center(child: CircularProgressIndicator(color: kGold)),
       );
     }
-    final pages = [const ExploreScreen(), const DownloadsScreen(), const LibraryScreen()];
+    final pages = [
+      ExploreScreen(key: _exploreKey),
+      const DownloadsScreen(),
+      const LibraryScreen(),
+    ];
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
             const _TopBar(),
-            Expanded(child: IndexedStack(index: tab, children: pages)),
+            Expanded(child: IndexedStack(index: _pageFor(tab), children: pages)),
             const PlayerBar(),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: kBg2,
-        indicatorColor: kGold.withValues(alpha: .18),
-        selectedIndex: tab,
-        height: 62,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.explore_outlined, color: kMuted), selectedIcon: Icon(Icons.explore, color: kGold), label: 'استكشاف'),
-          NavigationDestination(icon: Icon(Icons.download_outlined, color: kMuted), selectedIcon: Icon(Icons.download, color: kGold), label: 'التنزيلات'),
-          NavigationDestination(icon: Icon(Icons.library_music_outlined, color: kMuted), selectedIcon: Icon(Icons.library_music, color: kGold), label: 'مكتبتي'),
-        ],
+      bottomNavigationBar: SadaTabBar(
+        index: tab,
+        onTap: (i) {
+          setState(() => tab = i);
+          if (i == 1) _exploreKey.currentState?.focusSearch();
+        },
       ),
     );
   }
@@ -142,11 +143,17 @@ const kCategories = <String, List<String>>{
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
+  State<ExploreScreen> createState() => ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
+class ExploreScreenState extends State<ExploreScreen> {
   final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
+
+  void focusSearch() {
+    _searchFocus.requestFocus();
+  }
+
   Timer? _debounce;
   String _category = 'رائجة';
   String _filter = 'all';
@@ -165,6 +172,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void dispose() {
     _debounce?.cancel();
     _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -253,6 +261,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         children: [
           TextField(
             controller: _searchCtrl,
+            focusNode: _searchFocus,
             textInputAction: TextInputAction.search,
             onSubmitted: _doSearch,
             onChanged: (v) {
@@ -1269,6 +1278,124 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onPressed: onRemove,
               icon: const Icon(Icons.close, color: kMuted, size: 18)),
         ],
+      ),
+    );
+  }
+}
+
+/* ------------------------------ الشريط السفلي ------------------------------ */
+/// شريط سفلي بأربع تبويبات وأيقونات متحركة (زي tabbar.html) بألوان صدى.
+class SadaTabBar extends StatefulWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const SadaTabBar({super.key, required this.index, required this.onTap});
+
+  @override
+  State<SadaTabBar> createState() => _SadaTabBarState();
+}
+
+class _SadaTabBarState extends State<SadaTabBar>
+    with SingleTickerProviderStateMixin {
+  static const _items = <(IconData, String)>[
+    (Icons.home_rounded, 'الرئيسية'),
+    (Icons.search_rounded, 'البحث'),
+    (Icons.download_rounded, 'التنزيلات'),
+    (Icons.library_music_rounded, 'مكتبتي'),
+  ];
+
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 480));
+
+  @override
+  void initState() {
+    super.initState();
+    _c.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(covariant SadaTabBar old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: kBg2,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: kLine)),
+      ),
+      padding: EdgeInsets.only(
+          top: 8, bottom: 8 + MediaQuery.of(context).padding.bottom),
+      child: Row(
+        children: [
+          for (var i = 0; i < _items.length; i++) Expanded(child: _tab(i)),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(int i) {
+    final active = widget.index == i;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onTap(i),
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          final bounce = active
+              ? 1 + 0.16 * math.sin(math.pi * math.min(1, t * 1.5))
+              : 1.0;
+          final swing = active ? 0.14 * math.sin(math.pi * t) : 0.0;
+          final dir = i.isEven ? 1.0 : -1.0;
+          return SizedBox(
+            height: 54,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 180),
+                      opacity: active ? 1 : 0,
+                      child: Container(
+                        width: 56,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: kGold.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                    Transform.rotate(
+                      angle: swing * dir,
+                      child: Transform.scale(
+                        scale: bounce,
+                        child: Icon(_items[i].$1,
+                            color: active ? kGold : kMuted, size: 23),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(_items[i].$2,
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: active ? kGold : kMuted)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
