@@ -227,6 +227,20 @@ class Store {
   List<Track> downloads = [];
   List<String> recent = [];
 
+  bool getFlag(String k, {bool def = false}) {
+    try {
+      return _p?.getBool('f_$k') ?? def;
+    } catch (_) {
+      return def;
+    }
+  }
+
+  Future<void> setFlag(String k, bool v) async {
+    try {
+      await _p?.setBool('f_$k', v);
+    } catch (_) {}
+  }
+
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
     favorites = _readList('fav');

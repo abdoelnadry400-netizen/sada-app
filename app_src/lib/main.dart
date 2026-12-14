@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show PlatformDispatcher;
+import 'dart:ui' show PlatformDispatcher, parseSvgPathData;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -183,8 +183,8 @@ class _HomeShellState extends State<HomeShell> {
     final pages = [
       const HomeScreen(),
       SearchScreen(key: _searchKey),
-      const DownloadsScreen(),
-      const LibraryScreen(),
+      const SettingsScreen(),
+      const AboutScreen(),
     ];
     return Scaffold(
       backgroundColor: kPage,
@@ -1046,6 +1046,123 @@ class _LibraryScreenState extends State<LibraryScreen> {
 /* ============================================================
    الإعدادات
    ============================================================ */
+/* ============================================================
+   عناصر مشتركة لشاشات الإعدادات/عني
+   ============================================================ */
+BoxDecoration get _setCardDeco =>
+    BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(24));
+
+Widget _setLabel(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
+      child: Text(text, style: const TextStyle(fontSize: 13, color: kMuted)),
+    );
+
+Widget _setRow({
+  required IconData icon,
+  required String title,
+  String? subtitle,
+  Widget? trailing,
+  VoidCallback? onTap,
+}) {
+  final row = Container(
+    height: 64,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    margin: const EdgeInsets.only(bottom: 10),
+    decoration: _setCardDeco,
+    child: Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: kInk),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(title,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700, color: kInk)),
+              if (subtitle != null)
+                Text(subtitle,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: kMuted)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        trailing ?? const Icon(Icons.chevron_left, size: 20, color: kMuted),
+      ],
+    ),
+  );
+  if (onTap == null) return row;
+  return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: row);
+}
+
+Widget _setSwitch(bool value, ValueChanged<bool> onChanged) {
+  return GestureDetector(
+    onTap: () => onChanged(!value),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 46,
+      height: 26,
+      padding: const EdgeInsets.all(3),
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      decoration: BoxDecoration(
+        color: value ? const Color(0xFFBDBDBD) : kPill,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+            color: value ? kInk : kMuted, shape: BoxShape.circle),
+      ),
+    ),
+  );
+}
+
+void _snack(BuildContext context, String msg) {
+  try {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: kCard2),
+    );
+  } catch (_) {}
+}
+
+/// صفحة مدفوعة (التنزيلات/المكتبة) بظهر وشريط علوي عشان تفتح من بره التاب بار.
+class _PushedPage extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const _PushedPage({required this.title, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kPage,
+      appBar: AppBar(
+        backgroundColor: kPage,
+        elevation: 0,
+        centerTitle: false,
+        iconTheme: const IconThemeData(color: kInk),
+        title: Text(title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk)),
+      ),
+      body: child,
+    );
+  }
+}
+
+/* ============================================================
+   الإعدادات (تصميم المستخدم)
+   ============================================================ */
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
   @override
@@ -1054,11 +1171,23 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   int _bytes = 0;
+  bool _hq = true;
+  bool _wifiOnly = false;
 
   @override
   void initState() {
     super.initState();
-    _calc();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      _hq = Store.I.getFlag('hq', def: true);
+      _wifiOnly = Store.I.getFlag('wifi_only');
+      await _calc();
+    } catch (e) {
+      AppLog.write('settings: load failed $e');
+    }
   }
 
   Future<void> _calc() async {
@@ -1072,76 +1201,166 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _bytes = total);
   }
 
+  void _openDownloads() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const _PushedPage(title: 'التنزيلات', child: DownloadsScreen()),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: kPage,
-      appBar: AppBar(
-        backgroundColor: kPage,
-        elevation: 0,
-        centerTitle: false,
-        title: const Text('الإعدادات',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: kInk)),
-        iconTheme: const IconThemeData(color: kInk),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-        children: [
-          _card([
-            _row('التنزيلات', '${Store.I.downloads.length} أغنية'),
-            _row('المساحة', '${(_bytes / 1048576).toStringAsFixed(1)} ميجا'),
-            _row('المفضلة', '${Store.I.favorites.length} أغنية'),
-            _row('قوائم التشغيل', '${Store.I.playlists.length} قائمة'),
-          ]),
-          const SizedBox(height: 12),
-          _card([
-            _row('المصدر', 'يوتيوب'),
-            _row('التشغيل', 'على الجهاز — من غير سيرفر'),
-          ]),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () async {
-              for (final t in List<Track>.from(Store.I.downloads)) {
-                await Store.I.removeDownload(t);
-              }
-              setState(() {});
-              _calc();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('مسحت كل التنزيلات'), backgroundColor: kCard));
-              }
-            },
-            child: Container(
-              height: 56,
-              decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 20),
-                  SizedBox(width: 8),
-                  Text('مسح كل التنزيلات',
-                      style: TextStyle(color: Color(0xFFEF4444), fontSize: 14)),
-                ],
-              ),
+    final usedMb = (_bytes / 1048576).toStringAsFixed(1);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 200),
+      children: [
+        const Text('الإعدادات',
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 14),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _snack(context, 'الحساب مش متاح في النسخة دي'),
+          child: Container(
+            height: 84,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: _setCardDeco,
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
+                  child: const Icon(Icons.person, size: 22, color: kInk),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('عبدالرحمن',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+                      SizedBox(height: 2),
+                      Text('عرض الحساب',
+                          style: TextStyle(fontSize: 12, color: kMuted)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left, size: 20, color: kMuted),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
-          const Center(
-            child: Text('esma3 · 1.0.0', style: TextStyle(fontSize: 12, color: kMuted)),
+        ),
+        const SizedBox(height: 16),
+        _setLabel('الصوت والتنزيل'),
+        _setRow(
+          icon: Icons.volume_up,
+          title: 'جودة صوت عالية',
+          trailing: _setSwitch(_hq, (v) async {
+            setState(() => _hq = v);
+            await Store.I.setFlag('hq', v);
+          }),
+        ),
+        _setRow(
+          icon: Icons.wifi,
+          title: 'التنزيل على الواي فاي بس',
+          trailing: _setSwitch(_wifiOnly, (v) async {
+            setState(() => _wifiOnly = v);
+            await Store.I.setFlag('wifi_only', v);
+          }),
+        ),
+        _setRow(
+          icon: Icons.storage,
+          title: 'مساحة التخزين',
+          subtitle: '$usedMb ميجا مستخدمة',
+          onTap: _openDownloads,
+        ),
+        const SizedBox(height: 8),
+        _setLabel('التطبيق'),
+        _setRow(
+          icon: Icons.dark_mode,
+          title: 'المظهر',
+          subtitle: 'داكن',
+          onTap: () => _snack(context, 'المظهر الداكن بس دلوقتي'),
+        ),
+        _setRow(
+          icon: Icons.notifications_none,
+          title: 'الإشعارات',
+          onTap: () => _snack(context, 'الإشعارات مش متاحة في النسخة دي'),
+        ),
+        _setRow(
+          icon: Icons.info_outline,
+          title: 'عن التطبيق',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AboutScreen()),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+}
+
+/* ============================================================
+   عني
+   ============================================================ */
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 200),
+      children: [
+        const Text('عني',
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 4),
+        const Text('esma3 — مشغل موسيقى عربي على الجهاز',
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 13, color: kMuted)),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: _setCardDeco,
+          child: Column(
+            children: [
+              _aboutInfo('الإصدار', '1.0.0'),
+              _aboutInfo('المصدر', 'يوتيوب'),
+              _aboutInfo('التشغيل', 'على الجهاز - من غير سيرفر'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _setRow(
+          icon: Icons.download_outlined,
+          title: 'التنزيلات',
+          subtitle: '${Store.I.downloads.length} أغنية',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const _PushedPage(title: 'التنزيلات', child: DownloadsScreen()),
+          )),
+        ),
+        _setRow(
+          icon: Icons.favorite_border,
+          title: 'مكتبتي',
+          subtitle: '${Store.I.favorites.length} مفضلة · ${Store.I.playlists.length} قائمة',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const _PushedPage(title: 'مكتبتي', child: LibraryScreen()),
+          )),
+        ),
+        _setRow(
+          icon: Icons.bug_report_outlined,
+          title: 'سجل التشخيص',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LogScreen()),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _card(List<Widget> children) => Container(
-        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(24)),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-        child: Column(children: children),
-      );
-
-  Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+  Widget _aboutInfo(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             Text(label, style: const TextStyle(fontSize: 14, color: kInk)),
@@ -1632,42 +1851,81 @@ class MiniPlayer extends StatelessWidget {
 /* ============================================================
    التاب بار
    ============================================================ */
-class SadaNav extends StatefulWidget {
+const kNavBar = Color(0xFF161616);
+const kNavPill = Color(0xFF272727);
+const kNavStroke = Color(0xFF8C8C8C);
+const kNavStrokeOn = Color(0xFFEFEFEF);
+
+/// شريط التبويب: نسخة حرفية من tabbar.html بتاع المستخدم (نفس الأيقونات والحركات).
+class SadaNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   const SadaNav({super.key, required this.index, required this.onTap});
 
+  static const labels = ['الرئيسية', 'البحث', 'الإعدادات', 'عني'];
+
   @override
-  State<SadaNav> createState() => _SadaNavState();
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Container(
+        padding: EdgeInsets.only(top: 14, left: 8, right: 8, bottom: 18 + bottom),
+        decoration: const BoxDecoration(
+          color: kNavBar,
+          borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24), topRight: Radius.circular(24)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (var i = 0; i < 4; i++)
+              _NavTab(
+                key: ValueKey('nav$i'),
+                index: i,
+                label: labels[i],
+                active: index == i,
+                onTap: () => onTap(i),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
-  static const _items = <IconData>[
-    Icons.home_outlined,
-    Icons.search_rounded,
-    Icons.download_outlined,
-    Icons.favorite_border_rounded,
-  ];
-  static const _itemsOn = <IconData>[
-    Icons.home_rounded,
-    Icons.search_rounded,
-    Icons.download_rounded,
-    Icons.favorite_rounded,
-  ];
+class _NavTab extends StatefulWidget {
+  final int index;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  const _NavTab({
+    super.key,
+    required this.index,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+  @override
+  State<_NavTab> createState() => _NavTabState();
+}
 
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.index == 2 ? 600 : (widget.index == 0 ? 450 : 550)),
+  );
 
   @override
   void initState() {
     super.initState();
-    _c.value = 1;
+    if (widget.active) _c.value = 1;
   }
 
   @override
-  void didUpdateWidget(covariant SadaNav old) {
+  void didUpdateWidget(covariant _NavTab old) {
     super.didUpdateWidget(old);
-    if (old.index != widget.index) _c.forward(from: 0);
+    if (widget.active && !old.active) _c.forward(from: 0);
   }
 
   @override
@@ -1678,52 +1936,270 @@ class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18, 0, 18, 14 + MediaQuery.of(context).padding.bottom * 0.4),
-      child: Container(
-        height: 66,
-        decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(33)),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [for (var i = 0; i < _items.length; i++) _item(i)],
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: SizedBox(
+          width: 64,
+          height: 48,
+          child: Stack(
+            children: [
+              Positioned(left: 4, top: 5, child: _pill()),
+              Positioned(
+                left: 19,
+                top: 11,
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (c, _) => CustomPaint(
+                      painter: _NavIconPainter(
+                        index: widget.index,
+                        active: widget.active,
+                        t: _c.value,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _item(int i) {
-    final active = widget.index == i;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => widget.onTap(i),
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final t = _c.value;
-          final scale = active ? 1 + 0.12 * math.sin(math.pi * math.min(1, t * 1.5)) : 1.0;
-          return SizedBox(
-            width: 66,
-            height: 44,
-            child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: active ? 62 : 46,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: active ? kPill : Colors.transparent,
-                  borderRadius: BorderRadius.circular(21),
-                ),
-                child: Transform.scale(
-                  scale: scale,
-                  child: Icon(active ? _itemsOn[i] : _items[i], size: 22, color: active ? kInk : kMuted),
-                ),
-              ),
-            ),
-          );
-        },
+  Widget _pill() {
+    final target = widget.active ? 1.0 : 0.0;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: target),
+      duration: const Duration(milliseconds: 200),
+      builder: (c, o, child) => Opacity(opacity: o.clamp(0.0, 1.0), child: child),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: target),
+        duration: const Duration(milliseconds: 300),
+        curve: const Cubic(0.3, 1.4, 0.5, 1.0),
+        builder: (c, v, _) => Transform.scale(
+          scale: 0.6 + 0.4 * v,
+          child: Container(
+            width: 56,
+            height: 38,
+            decoration: BoxDecoration(
+                color: kNavPill, borderRadius: BorderRadius.circular(19)),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _NavIconPainter extends CustomPainter {
+  final int index;
+  final bool active;
+  final double t;
+  _NavIconPainter({required this.index, required this.active, required this.t});
+
+  static final Path _home = parseSvgPathData(
+      'M4 10.8Q4 9.8 4.8 9.1L10.6 4.2Q12 3.1 13.4 4.2L19.2 9.1Q20 9.8 20 10.8V17.5Q20 20.5 17 20.5H7Q4 20.5 4 17.5Z');
+  static final Path _door = parseSvgPathData('M10 16.5h4');
+  static final Path _lens =
+      Path()..addOval(Rect.fromCircle(center: const Offset(10.5, 10.5), radius: 6.5));
+  static final Path _handle = parseSvgPathData('M15.8 15.8L20 20');
+  static final Path _face =
+      Path()..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9));
+  static final Path _eye1 = parseSvgPathData('M9 9.5h.01');
+  static final Path _eye2 = parseSvgPathData('M15 9.5h.01');
+  static final Path _smile = parseSvgPathData('M8.5 14q3.5 3.5 7 0');
+  static final Path _gearInner =
+      Path()..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 3));
+  static final Path _gear = _gearPath();
+
+  /// نفس معادلة الملف: 6 أسنان، كل سن 4 نقط على نصف قطر 7.2 و 9.4.
+  static Path _gearPath() {
+    final b = StringBuffer();
+    const pts = <List<double>>[
+      [-26, 7.2],
+      [-13, 9.4],
+      [13, 9.4],
+      [26, 7.2],
+    ];
+    var first = true;
+    for (var i = 0; i < 6; i++) {
+      for (final q in pts) {
+        final a = (i * 60 + q[0] - 90) * math.pi / 180;
+        final x = 12 + q[1] * math.cos(a);
+        final y = 12 + q[1] * math.sin(a);
+        b.write(first ? 'M' : 'L');
+        first = false;
+        b.write('${x.toStringAsFixed(2)} ${y.toStringAsFixed(2)}');
+      }
+    }
+    b.write('Z');
+    return parseSvgPathData(b.toString());
+  }
+
+  double get _p {
+    final raw = t.clamp(0.0, 1.0);
+    if (index == 2) return const Cubic(0.3, 1.3, 0.5, 1.0).transform(raw);
+    if (index == 0) return Curves.easeOut.transform(raw);
+    return Curves.easeInOut.transform(raw);
+  }
+
+  static double _kf(double p, List<List<num>> f) {
+    for (var i = 1; i < f.length; i++) {
+      if (p <= f[i][0]) {
+        final t0 = f[i - 1][0].toDouble(), v0 = f[i - 1][1].toDouble();
+        final t1 = f[i][0].toDouble(), v1 = f[i][1].toDouble();
+        if (t1 == t0) return v1;
+        return v0 + (v1 - v0) * ((p - t0) / (t1 - t0));
+      }
+    }
+    return f.last[1].toDouble();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = _p;
+    final k = size.width / 24.0;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = active ? kNavStrokeOn : kNavStroke;
+    final cut = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = active ? 2.2 : 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = active ? kNavPill : kNavStroke;
+    final fill = Paint()
+      ..style = PaintingStyle.fill
+      ..color = kNavStrokeOn;
+
+    canvas.save();
+    canvas.scale(k);
+    canvas.save();
+    canvas.translate(12, 12);
+    if (index == 0) {
+      canvas.scale(_kf(p, const [
+        [0, 1],
+        [0.35, 0.86],
+        [0.70, 1.07],
+        [1, 1]
+      ]));
+    } else if (index == 1) {
+      canvas.translate(
+          _kf(p, const [
+            [0, 0],
+            [0.25, -2],
+            [0.55, 2],
+            [0.80, 0],
+            [1, 0]
+          ]),
+          _kf(p, const [
+            [0, 0],
+            [0.25, -1],
+            [0.55, 1],
+            [0.80, 0],
+            [1, 0]
+          ]));
+      canvas.rotate(_kf(p, const [
+            [0, 0],
+            [0.25, -12],
+            [0.55, 10],
+            [0.80, -3],
+            [1, 0]
+          ]) *
+          math.pi /
+          180);
+    } else if (index == 2) {
+      canvas.rotate(-120 * (1 - p) * math.pi / 180);
+    } else {
+      canvas.rotate(_kf(p, const [
+            [0, 0],
+            [0.35, -12],
+            [0.70, 5],
+            [1, 0]
+          ]) *
+          math.pi /
+          180);
+      canvas.scale(_kf(p, const [
+        [0, 1],
+        [0.35, 1.07],
+        [1, 1]
+      ]));
+    }
+    canvas.translate(-12, -12);
+
+    if (index == 0) {
+      if (active) canvas.drawPath(_home, fill);
+      canvas.drawPath(_home, stroke);
+      final dy = _kf(p, const [
+        [0, 0],
+        [0.45, -2],
+        [1, 0]
+      ]);
+      canvas.save();
+      canvas.translate(0, dy);
+      canvas.drawPath(_door, cut);
+      canvas.restore();
+    } else if (index == 1) {
+      if (active) canvas.drawPath(_lens, fill);
+      canvas.drawPath(_lens, stroke);
+      canvas.drawPath(
+        _handle,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..color = active ? kNavStrokeOn : kNavStroke,
+      );
+    } else if (index == 2) {
+      if (active) canvas.drawPath(_gear, fill);
+      canvas.drawPath(_gear, stroke);
+      canvas.drawPath(_gearInner, cut);
+    } else {
+      if (active) canvas.drawPath(_face, fill);
+      canvas.drawPath(_face, stroke);
+      final eye = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..color = active ? kNavPill : kNavStroke;
+      canvas.drawPath(_eye1, eye);
+      final sy = _kf(p, const [
+        [0, 1],
+        [0.35, 0.15],
+        [0.55, 0.15],
+        [1, 1]
+      ]);
+      canvas.save();
+      canvas.translate(15, 9.5);
+      canvas.scale(1, sy);
+      canvas.translate(-15, -9.5);
+      canvas.drawPath(_eye2, eye);
+      canvas.restore();
+      canvas.drawPath(
+        _smile,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = active ? 2.2 : 1.8
+          ..strokeCap = StrokeCap.round
+          ..color = active ? kNavPill : kNavStroke,
+      );
+    }
+    canvas.restore();
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavIconPainter old) =>
+      old.t != t || old.active != active || old.index != index;
 }
 
 /* ============================================================
