@@ -42,6 +42,14 @@ Future<void> _pumpApp(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+
+Future<void> _tapTab(WidgetTester tester, int i) async {
+  final box = tester.getRect(find.byType(SadaNav));
+  final w = box.width / 4;
+  await tester.tapAt(Offset(box.left + w * (i + 0.5), box.center.dy));
+  await tester.pump(const Duration(milliseconds: 450));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -53,6 +61,8 @@ void main() {
       'pl': [jsonEncode({'name': 'هدوء بالليل', 'tracks': [_tracks[0]]})],
       'recent': ['عمرو دياب', 'أغاني هادية'],
     });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('sada/dl'), (call) async => null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('sada/yt'), (call) async {
       if (call.method == 'search') return _tracks;
@@ -75,8 +85,7 @@ void main() {
 
   testWidgets('02 search', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('البحث').last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
+    await _tapTab(tester, 1);
     await tester.enterText(find.byType(TextField).first, 'عمرو دياب');
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pump(const Duration(milliseconds: 300));
@@ -85,22 +94,19 @@ void main() {
 
   testWidgets('03 settings', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('الإعدادات').last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
+    await _tapTab(tester, 2);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/03_settings.png'));
   });
 
   testWidgets('04 about', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('عني').last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
+    await _tapTab(tester, 3);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/04_about.png'));
   });
 
   testWidgets('05 downloads', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('الإعدادات').last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
+    await _tapTab(tester, 2);
     await tester.tap(find.text('مساحة التخزين'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/05_downloads.png'));
@@ -108,8 +114,7 @@ void main() {
 
   testWidgets('06 library', (tester) async {
     await _pumpApp(tester);
-    await tester.tap(find.text('عني').last, warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
+    await _tapTab(tester, 3);
     await tester.tap(find.text('مكتبتي'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/06_library.png'));
