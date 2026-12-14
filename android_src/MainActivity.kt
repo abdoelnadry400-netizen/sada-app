@@ -150,7 +150,7 @@ class MainActivity : FlutterActivity() {
                         req.addOption("-o", "$dir/%(id)s.%(ext)s")
                         req.addOption("--no-playlist")
                         req.addOption("--no-warnings")
-                        YoutubeDL.getInstance().execute(req) { progress, _ ->
+                        YoutubeDL.getInstance().execute(req) { progress, _, _ ->
                             runOnUiThread {
                                 dlSink?.success(mapOf("id" to id, "pct" to progress))
                             }
@@ -200,7 +200,7 @@ class MainActivity : FlutterActivity() {
     private fun startVisualizer(sessionId: Int): Boolean {
         stopVisualizer()
         return try {
-            val v = Visualizer(0, sessionId)
+            val v = Visualizer(sessionId)
             v.captureSize = Visualizer.getCaptureSizeRange()[0]
             v.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(
