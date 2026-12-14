@@ -22,6 +22,19 @@ const _tracks = [
 
 Track _track(int i) => Track.fromJson(Map<String, dynamic>.from(_tracks[i % _tracks.length]));
 
+Future<void> _loadMaterialIcons() async {
+  try {
+    final root = Platform.environment['FLUTTER_ROOT'];
+    if (root == null) return;
+    final f = File('$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+    if (!f.existsSync()) return;
+    final bytes = await f.readAsBytes();
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(bytes)));
+    await loader.load();
+  } catch (_) {}
+}
+
 Future<void> _loadFonts() async {
   for (final name in ['Regular', 'Medium', 'Bold']) {
     try {
@@ -55,6 +68,7 @@ void main() {
 
   setUp(() async {
     await _loadFonts();
+    await _loadMaterialIcons();
     SharedPreferences.setMockInitialValues({
       'fav': [jsonEncode(_tracks[0]), jsonEncode(_tracks[2]), jsonEncode(_tracks[4])],
       'dl': [jsonEncode(_tracks[1]), jsonEncode(_tracks[3])],
@@ -127,11 +141,10 @@ void main() {
       ..addAll(List.generate(4, _track));
     PlayerService.I.index = 0;
     await tester.pump(const Duration(milliseconds: 300));
-    final mini = find.byType(MiniPlayer);
-    if (mini.evaluate().isNotEmpty) {
-      await tester.tap(mini.first, warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 600));
-    }
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => const PlayingScreen()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/07_now_playing.png'));
   });
 }

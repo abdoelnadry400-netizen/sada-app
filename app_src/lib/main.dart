@@ -329,11 +329,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-                icon: const Icon(Icons.settings_outlined, color: kMuted, size: 22),
-              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -429,20 +424,17 @@ class _Chips extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 42,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (c, i) {
-          final label = items[i];
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: items.map((label) {
           final on = label == active;
           return GestureDetector(
             onTap: () => onTap(label),
             child: Container(
               alignment: Alignment.center,
-              padding: EdgeInsets.symmetric(horizontal: on ? 20 : 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: on ? kPill : Colors.transparent,
+                color: on ? const Color(0xFF1F1F1F) : Colors.transparent,
                 borderRadius: BorderRadius.circular(21),
               ),
               child: Text(label,
@@ -452,7 +444,7 @@ class _Chips extends StatelessWidget {
                       fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
             ),
           );
-        },
+        }).toList(),
       ),
     );
   }
@@ -473,39 +465,39 @@ class FeaturedCard extends StatelessWidget {
       decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
       child: Row(
         children: [
+          SizedBox(width: 104, height: 104, child: CustomPaint(painter: _VinylPainter())),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 11, color: kMuted)),
+                const SizedBox(height: 4),
+                Text(track.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w700, color: kInk)),
+                const SizedBox(height: 2),
+                Text(track.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 12, color: kMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           GestureDetector(
             onTap: onPlay,
             child: Container(
-              width: 46,
-              height: 46,
+              width: 48,
+              height: 48,
               decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
-              child: const Icon(Icons.play_arrow, color: kInk, size: 24),
+              child: const Icon(Icons.play_arrow, color: kInk, size: 26),
             ),
-          ),
-          const Spacer(),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 11, color: kMuted)),
-              const SizedBox(height: 4),
-              Text(track.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w700, color: kInk)),
-              const SizedBox(height: 2),
-              Text(track.artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: kMuted)),
-            ],
-          ),
-          const SizedBox(width: 18),
-          SizedBox(
-            width: 108,
-            height: 108,
-            child: CustomPaint(painter: _VinylPainter()),
           ),
         ],
       ),
@@ -516,20 +508,24 @@ class FeaturedCard extends StatelessWidget {
 class _VinylPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(c, size.width * 0.5, Paint()..color = kCard2);
-    canvas.drawCircle(c, size.width * 0.36, Paint()..color = kInk);
-    canvas.drawCircle(c, size.width * 0.09, Paint()..color = kCard2);
-    canvas.drawCircle(c, size.width * 0.045, Paint()..color = kInk);
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF1B1B1B));
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF2C2C2C);
+    for (var i = 0; i < 4; i++) {
+      canvas.drawCircle(c, r * (0.62 + 0.075 * i), ring);
+    }
+    canvas.drawCircle(c, r * 0.46, Paint()..color = kInk);
+    canvas.drawCircle(c, r * 0.11, Paint()..color = const Color(0xFF161616));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/* ============================================================
-   صف الأغنية
-   ============================================================ */
 class TrackRow extends StatefulWidget {
   final Track track;
   final List<Track> list;
@@ -587,34 +583,18 @@ class _TrackRowState extends State<TrackRow> {
       decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(26)),
       child: Row(
         children: [
-          if (widget.showDownload) ...[
-            GestureDetector(
-              onTap: () => _play(context),
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
-                child: Icon(isCurrent && p.player.playing ? Icons.pause : Icons.play_arrow,
-                    size: 22, color: kInk),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: saved ? null : _download,
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
-                child: _pct != null
-                    ? Center(
-                        child: Text('${_pct!.toInt()}',
-                            style: const TextStyle(fontSize: 10, color: kInk)))
-                    : Icon(saved ? Icons.check : Icons.download,
-                        size: 20, color: kInk),
-              ),
-            ),
-          ],
-          const Spacer(),
+          ClipOval(
+            child: Image.network(widget.track.thumb,
+                width: 52,
+                height: 52,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                    width: 52,
+                    height: 52,
+                    color: kCard2,
+                    child: const Icon(Icons.music_note, color: kMuted, size: 22))),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             flex: 4,
             child: GestureDetector(
@@ -638,18 +618,44 @@ class _TrackRowState extends State<TrackRow> {
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          ClipOval(
-            child: Image.network(widget.track.thumb,
-                width: 52,
-                height: 52,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                    width: 52,
-                    height: 52,
-                    color: kCard2,
-                    child: const Icon(Icons.music_note, color: kMuted, size: 22))),
-          ),
+          const Spacer(),
+          if (widget.showDownload) ...[
+            GestureDetector(
+              onTap: saved ? null : _download,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: _pct != null
+                    ? Center(
+                        child: Text('${_pct!.toInt()}',
+                            style: const TextStyle(fontSize: 10, color: kInk)))
+                    : Icon(saved ? Icons.check : Icons.download,
+                        size: 20, color: kInk),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _play(context),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: Icon(isCurrent && p.player.playing ? Icons.pause : Icons.play_arrow,
+                    size: 22, color: kInk),
+              ),
+            ),
+          ] else
+            GestureDetector(
+              onTap: () => _play(context),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
+                child: Icon(isCurrent && p.player.playing ? Icons.pause : Icons.play_arrow,
+                    size: 22, color: kInk),
+              ),
+            ),
         ],
       ),
     );
