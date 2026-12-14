@@ -7,6 +7,11 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// هوك لوج بسيط: main.dart بيربطه بـAppLog.
+typedef LogFn = void Function(String message);
+LogFn? appLogger;
+void logLine(String message) => appLogger?.call(message);
+
 /// أغنية واحدة زي ما بترجع من يوتيوب.
 class Track {
   final String id;
@@ -99,23 +104,116 @@ class YtService {
     });
   }
 
+  /// مضيفات Piped المجانية (من غير مفتاح) — بتستخدم لو yt-dlp رجّع فاضي أو فشل.
+  static const _pipedHosts = [
+    'https://api.piped.private.coffee',
+    'https://pipedapi.kavin.rocks',
+  ];
+
   Future<List<Track>> search(String query, {int limit = 20}) async {
     bind();
-    final res = await _ch.invokeMethod<List<dynamic>>('search', {
-      'query': query,
-      'limit': limit,
-    });
-    return (res ?? [])
-        .map((e) => Track.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+    try {
+      final res = await _ch.invokeMethod<List<dynamic>>('search', {
+        'query': query,
+        'limit': limit,
+      });
+      final list = (res ?? [])
+          .map((e) => Track.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      logLine('yt-dlp search "$query" -> ${list.length}');
+      if (list.isNotEmpty) return list;
+    } catch (e) {
+      logLine('yt-dlp search "$query" FAILED: $e');
+    }
+    final piped = await _pipedSearch(query, limit);
+    logLine('piped search "$query" -> ${piped.length}');
+    return piped;
+  }
+
+  Future<List<Track>> _pipedSearch(String query, int limit) async {
+    for (final host in _pipedHosts) {
+      final uri = Uri.parse(
+          '$host/search?q=${Uri.encodeQueryComponent(query)}&filter=music_songs');
+      try {
+        final body = await _httpGet(uri);
+        final j = jsonDecode(body);
+        final items = (j is Map ? j['items'] : null) as List? ?? const [];
+        final out = <Track>[];
+        for (final raw in items) {
+          if (raw is! Map) continue;
+          final m = Map<String, dynamic>.from(raw);
+          if ((m['type'] ?? '') != 'stream') continue;
+          final url = (m['url'] ?? '') as String;
+          final id = url.contains('v=') ? url.split('v=').last : '';
+          if (id.length != 11) continue;
+          final dur = m['duration'];
+          out.add(Track(
+            id: id,
+            title: (m['title'] ?? '') as String,
+            artist: (m['uploaderName'] ?? '') as String,
+            duration: dur is int ? dur : 0,
+            views: 0,
+            thumb: (m['thumbnail'] ?? '') as String,
+          ));
+          if (out.length >= limit) break;
+        }
+        if (out.isNotEmpty) return out;
+        logLine('piped $host -> 0 items');
+      } catch (e) {
+        logLine('piped $host FAILED: $e');
+      }
+    }
+    return <Track>[];
+  }
+
+  Future<String> _httpGet(Uri uri, {int seconds = 12}) async {
+    final client = HttpClient()..connectionTimeout = Duration(seconds: seconds);
+    try {
+      final req = await client.getUrl(uri).timeout(Duration(seconds: seconds));
+      req.headers.set('User-Agent', 'esma3/1.0');
+      final res = await req.close().timeout(Duration(seconds: seconds));
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      return body;
+    } finally {
+      client.close(force: true);
+    }
   }
 
   /// بيرجّع رابط الصوت المباشر (للتشغيل من غير تنزيل).
   Future<String> directUrl(String id) async {
     bind();
-    final res = await _ch.invokeMethod<String>('extract', {'id': id});
-    if (res == null || res.isEmpty) throw Exception('مفيش رابط صوت');
-    return res;
+    try {
+      final res = await _ch.invokeMethod<String>('extract', {'id': id});
+      if (res != null && res.isNotEmpty) {
+        logLine('yt-dlp extract $id ok');
+        return res;
+      }
+      logLine('yt-dlp extract $id empty');
+    } catch (e) {
+      logLine('yt-dlp extract $id FAILED: $e');
+    }
+    for (final host in _pipedHosts) {
+      try {
+        final body = await _httpGet(Uri.parse('$host/streams/$id'));
+        final j = jsonDecode(body);
+        final audio = (j is Map ? j['audioStreams'] : null) as List? ?? const [];
+        for (final a in audio) {
+          if (a is! Map) continue;
+          final u = (a['url'] ?? '') as String;
+          if (u.isNotEmpty) {
+            logLine('piped stream $id ok via $host');
+            return u;
+          }
+        }
+        logLine('piped stream $id: no audio url');
+      } catch (e) {
+        logLine('piped stream $id FAILED: $e');
+      }
+    }
+    throw Exception('مفيش رابط صوت للأغنية دي');
   }
 
   Future<String> download(Track t, String dir) async {

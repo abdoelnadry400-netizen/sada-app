@@ -124,6 +124,7 @@ class MainActivity : FlutterActivity() {
                         req.addOption("--flat-playlist")
                         req.addOption("--no-warnings")
                         req.addOption("--ignore-errors")
+                        req.addOption("--extractor-args", "youtube:player_client=android,ios,web_safari")
                         val res = YoutubeDL.getInstance().execute(req)
                         val out = ArrayList<Map<String, Any?>>()
                         res.out?.lineSequence()?.forEach { line ->
@@ -148,7 +149,18 @@ class MainActivity : FlutterActivity() {
                                 } catch (_: Exception) {}
                             }
                         }
-                        runOnUiThread { result.success(out) }
+                        if (out.isEmpty()) {
+                            val why = (res.err ?: "").trim().take(400)
+                            runOnUiThread {
+                                result.error(
+                                    "no_results",
+                                    if (why.isEmpty()) "yt-dlp رجّع صفر نتايج (exit ${res.exitCode})" else why,
+                                    null
+                                )
+                            }
+                        } else {
+                            runOnUiThread { result.success(out) }
+                        }
                     } catch (e: Exception) {
                         runOnUiThread { result.error("search_failed", e.message ?: "بحث فشل", null) }
                     }
@@ -168,6 +180,7 @@ class MainActivity : FlutterActivity() {
                         req.addOption("--dump-json")
                         req.addOption("--no-playlist")
                         req.addOption("--no-warnings")
+                        req.addOption("--extractor-args", "youtube:player_client=android,ios,web_safari")
                         val res = YoutubeDL.getInstance().execute(req)
                         var url = ""
                         res.out?.lineSequence()?.forEach { line ->
@@ -178,7 +191,14 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         if (url.isEmpty()) {
-                            runOnUiThread { result.error("extract_failed", "مفيش رابط صوت", null) }
+                            val why = (res.err ?: "").trim().take(400)
+                            runOnUiThread {
+                                result.error(
+                                    "extract_failed",
+                                    if (why.isEmpty()) "مفيش رابط صوت (exit ${res.exitCode})" else why,
+                                    null
+                                )
+                            }
                         } else {
                             runOnUiThread { result.success(url) }
                         }

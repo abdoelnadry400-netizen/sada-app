@@ -100,6 +100,7 @@ void main() {
     return true;
   };
 
+  appLogger = AppLog.write;
   runZonedGuarded(
     () {
       AppLog.write('app start');
@@ -330,7 +331,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _tracks = out;
         _loading = false;
-        if (out.isEmpty) _error = 'مفيش نتايج. اتأكد من النت وجرّب تاني.';
+        if (out.isEmpty) _error = 'مفيش نتايج. جرّب تاني أو بص على سجل التشخيص (ضغطة مطوّلة على التاب بار).';
       });
     } catch (e) {
       AppLog.write('home: load failed $e');
