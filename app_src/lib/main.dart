@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'services.dart';
 
@@ -17,8 +19,89 @@ const kMuted = Color(0xFF9A9A9A);
 const kLine = Color(0xFF242424);
 const kPill = Color(0xFF2A2A2A);
 
+/// سجل بسيط: بيحتفظ بآخر الأحداث في الذاكرة، وبيحاول يكتبها في ملف داخل مجلد التطبيق.
+class AppLog {
+  static final List<String> lines = <String>[];
+  static String? _filePath;
+  static bool _initTried = false;
+
+  static void write(String msg) {
+    final ts = DateTime.now().toIso8601String().substring(11, 19);
+    final line = '$ts  $msg';
+    lines.add(line);
+    if (lines.length > 300) lines.removeAt(0);
+    // ignore: avoid_print
+    print('[esma3] $line');
+    _flush();
+  }
+
+  static Future<void> _flush() async {
+    try {
+      if (!_initTried) {
+        _initTried = true;
+        final dir = await getApplicationDocumentsDirectory();
+        _filePath = '${dir.path}/esma3_log.txt';
+      }
+      final path = _filePath;
+      if (path == null) return;
+      await File(path).writeAsString(lines.join('\n'), flush: true);
+    } catch (_) {
+      // لو الكتابة فشلت مفيش مشكلة، السجل في الذاكرة كفاية
+    }
+  }
+
+  static Future<String> dump() async {
+    final buf = StringBuffer();
+    buf.writeln('esma3 log');
+    buf.writeln('time: ${DateTime.now().toIso8601String()}');
+    buf.writeln('---');
+    for (final l in lines) {
+      buf.writeln(l);
+    }
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      buf.writeln('--- file: ${dir.path}/esma3_log.txt');
+    } catch (_) {}
+    return buf.toString();
+  }
+}
+
 void main() {
-  runApp(const SadaApp());
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // أي خطأ في الواجهة يتسجل بدل ما يقفل التطبيق
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    AppLog.write('WIDGET ERROR: ${details.exceptionAsString()}');
+    return Container(
+      color: kPage,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        'حصل خطأ في الشاشة دي.\n${details.exceptionAsString()}',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: kMuted, fontSize: 12),
+      ),
+    );
+  };
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    AppLog.write('FLUTTER ERROR: ${details.exceptionAsString()}');
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    AppLog.write('UNCAUGHT: $error');
+    return true;
+  };
+
+  runZonedGuarded(
+    () {
+      AppLog.write('app start');
+      runApp(const SadaApp());
+    },
+    (Object error, StackTrace stack) {
+      AppLog.write('ZONE ERROR: $error');
+    },
+  );
 }
 
 class SadaApp extends StatelessWidget {
@@ -61,26 +144,42 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
-  bool ready = false;
+  int _tick = 0;
+  String? _initError;
   final _searchKey = GlobalKey<SearchScreenState>();
 
   @override
   void initState() {
     super.initState();
-    _init();
+    // مفيش أي تهيئة قبل أول إطار: التطبيق بيفتح فورًا وبعدها بنحمّل في الخلفية
+    WidgetsBinding.instance.addPostFrameCallback((_) => _init());
   }
 
   Future<void> _init() async {
-    await Store.I.load();
-    YtService.I.bind();
-    if (mounted) setState(() => ready = true);
+    AppLog.write('init: start');
+    try {
+      YtService.I.bind();
+      AppLog.write('init: channels bound');
+    } catch (e) {
+      AppLog.write('init: bind failed $e');
+    }
+    try {
+      await Store.I.load().timeout(const Duration(seconds: 10));
+      AppLog.write('init: store loaded');
+    } catch (e) {
+      AppLog.write('init: store failed $e');
+      _initError = 'التخزين المحلي مش شغال';
+    }
+    if (!mounted) return;
+    setState(() => _tick++);
+  }
+
+  void _openLog() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LogScreen()));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: kInk)));
-    }
     final pages = [
       const HomeScreen(),
       SearchScreen(key: _searchKey),
@@ -93,18 +192,45 @@ class _HomeShellState extends State<HomeShell> {
         bottom: false,
         child: Stack(
           children: [
-            IndexedStack(index: tab, children: pages),
+            IndexedStack(key: ValueKey(_tick), index: tab, children: pages),
+            if (_initError != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 6,
+                child: GestureDetector(
+                  onTap: _openLog,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                        color: kCard2, borderRadius: BorderRadius.circular(14)),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.info_outline, size: 16, color: kMuted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text('$_initError - دوس للسجل',
+                              style: const TextStyle(fontSize: 11, color: kMuted)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             Positioned(left: 0, right: 0, bottom: 0, child: const MiniPlayer()),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
-              child: SadaNav(
-                index: tab,
-                onTap: (i) {
-                  setState(() => tab = i);
-                  if (i == 1) _searchKey.currentState?.focusField();
-                },
+              child: GestureDetector(
+                onLongPress: _openLog,
+                child: SadaNav(
+                  index: tab,
+                  onTap: (i) {
+                    setState(() => tab = i);
+                    if (i == 1) _searchKey.currentState?.focusField();
+                  },
+                ),
               ),
             ),
           ],
@@ -1036,6 +1162,8 @@ class PlayingScreen extends StatefulWidget {
 }
 
 class _PlayingScreenState extends State<PlayingScreen> {
+  bool _vizOn = false;
+
   void _showQueue() {
     final p = PlayerService.I;
     showModalBottomSheet(
@@ -1275,8 +1403,12 @@ class _PlayingScreenState extends State<PlayingScreen> {
             left: 0,
             right: 0,
             bottom: 4,
-            child: IgnorePointer(
-              child: Opacity(opacity: 0.22, child: Viz(height: 26, color: kMuted)),
+            child: GestureDetector(
+              onTap: () => setState(() => _vizOn = true),
+              child: Opacity(
+                opacity: 0.22,
+                child: Viz(height: 26, color: kMuted, request: _vizOn),
+              ),
             ),
           ),
         ],
@@ -1323,7 +1455,9 @@ class _DiscPainter extends CustomPainter {
 class Viz extends StatefulWidget {
   final double height;
   final Color color;
-  const Viz({super.key, this.height = 70, this.color = kInk});
+  /// لو false مش بنلمس المايك ولا بنشغّل المؤشر خالص (عشان الإقلاع يبقى آمن).
+  final bool request;
+  const Viz({super.key, this.height = 70, this.color = kInk, this.request = false});
   @override
   State<Viz> createState() => _VizState();
 }
@@ -1341,19 +1475,33 @@ class _VizState extends State<Viz> {
     _start();
   }
 
+  @override
+  void didUpdateWidget(covariant Viz old) {
+    super.didUpdateWidget(old);
+    if (widget.request && !old.request) _start();
+  }
+
   Future<void> _start() async {
+    if (!widget.request) return;
     try {
       final ok = await _viz.invokeMethod<bool>('requestAudioPermission') ?? false;
+      AppLog.write('viz: permission=$ok');
       if (!ok) return;
-    } catch (_) {}
+    } catch (e) {
+      AppLog.write('viz: permission error $e');
+      return;
+    }
     try {
       final sid = await PlayerService.I.player.androidAudioSessionId;
       if (sid != null) {
-        await _viz.invokeMethod('start', {'sessionId': sid});
-        _started = true;
+        final ok = await _viz.invokeMethod('start', {'sessionId': sid});
+        _started = ok == true;
+        AppLog.write('viz: start=$_started');
       }
-    } catch (_) {}
-    _sub = _stream.receiveBroadcastStream().listen((e) {
+    } catch (e) {
+      AppLog.write('viz: start error $e');
+    }
+    _sub ??= _stream.receiveBroadcastStream().listen((e) {
       if (!mounted) return;
       if (e is List) {
         setState(() => _bars = e.map((v) => (v as num).toInt()).toList());
@@ -1573,6 +1721,69 @@ class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/* ============================================================
+   سجل التشخيص (اضغط مطوّل على التاب بار لفتحه)
+   ============================================================ */
+class LogScreen extends StatefulWidget {
+  const LogScreen({super.key});
+  @override
+  State<LogScreen> createState() => _LogScreenState();
+}
+
+class _LogScreenState extends State<LogScreen> {
+  String _text = '...';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final t = await AppLog.dump();
+      if (mounted) setState(() => _text = t);
+    } catch (e) {
+      if (mounted) setState(() => _text = 'مش قادر أقرأ السجل: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kPage,
+      appBar: AppBar(
+        backgroundColor: kPage,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: kInk),
+        title: const Text('سجل التشخيص', style: TextStyle(fontSize: 16, color: kInk)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.copy, color: kMuted),
+            onPressed: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: _text));
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('اتنسخ'), backgroundColor: kCard2),
+                );
+              } catch (_) {}
+            },
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(14),
+        child: SelectableText(
+          _text,
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(fontSize: 11, color: kMuted),
+        ),
       ),
     );
   }

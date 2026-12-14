@@ -93,7 +93,36 @@ def patch_identity():
         break
 
 
+def patch_release_no_minify():
+    """إطفاء R8 (minify/shrink) في نسخة الـrelease: بيتسبب في كراش فوري لو مكتبة
+    زي yt-dlp بتستخدم كلاسات بالاسم."""
+    for name in ("build.gradle.kts", "build.gradle"):
+        p = ANDROID / "app" / name
+        if not p.exists():
+            continue
+        s = p.read_text(encoding="utf-8")
+        kts = name.endswith(".kts")
+        if not re.search(r"release\s*\{", s):
+            log(f"{name}: مفيش بلوك release")
+            return
+        if kts:
+            s = re.sub(r"(?m)^\s*isMinifyEnabled\s*=\s*\w+\s*$", "", s)
+            s = re.sub(r"(?m)^\s*isShrinkResources\s*=\s*\w+\s*$", "", s)
+            lines = "\n            isMinifyEnabled = false\n            isShrinkResources = false"
+        else:
+            s = re.sub(r"(?m)^\s*minifyEnabled\s+\w+\s*$", "", s)
+            s = re.sub(r"(?m)^\s*shrinkResources\s+\w+\s*$", "", s)
+            lines = "\n            minifyEnabled false\n            shrinkResources false"
+        m = re.search(r"release\s*\{", s)
+        brace = s.index("{", m.start())
+        s = s[:brace + 1] + lines + s[brace + 1:]
+        p.write_text(s, encoding="utf-8")
+        log(f"{name}: R8 off in release")
+        return
+
+
 if __name__ == "__main__":
     patch_gradle()
     patch_manifest()
     patch_identity()
+    patch_release_no_minify()

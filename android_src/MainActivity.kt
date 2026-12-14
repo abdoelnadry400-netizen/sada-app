@@ -2,6 +2,7 @@ package com.rom2na.esma3
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Bundle
 import android.media.audiofx.Visualizer
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -28,24 +29,55 @@ class MainActivity : FlutterActivity() {
     private var visualizer: Visualizer? = null
     private var pendingPermission: MethodChannel.Result? = null
 
+    @Volatile
+    private var ytReady = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                File(filesDir, "esma3_crash.txt").writeText(
+                    System.currentTimeMillis().toString() + "\n" +
+                        android.util.Log.getStackTraceString(error)
+                )
+            } catch (_: Throwable) {
+            }
+            prev?.uncaughtException(thread, error)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    /// تهيئة yt-dlp بتحصل أول ما نحتاجها بس، مش وقت فتح التطبيق.
+    private fun ensureYt(): Boolean {
+        if (ytReady) return true
+        return try {
+            YoutubeDL.getInstance().init(applicationContext)
+            ytReady = true
+            true
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
         try {
-            YoutubeDL.getInstance().init(applicationContext)
-        } catch (e: Exception) {
-            // التهيئة بتفشل أحيانًا لو الملفات لسه بتتفك، بتحاول تاني عند أول استخدام
+            methodChannel = MethodChannel(messenger, ytChannel)
+            methodChannel?.setMethodCallHandler { call, result -> handleYt(call, result) }
+        } catch (t: Throwable) {
         }
 
-        methodChannel = MethodChannel(messenger, ytChannel)
-        methodChannel?.setMethodCallHandler { call, result -> handleYt(call, result) }
+        try {
+            EventChannel(messenger, dlChannel).setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(args: Any?, sink: EventChannel.EventSink?) { dlSink = sink }
+                override fun onCancel(args: Any?) { dlSink = null }
+            })
+        } catch (t: Throwable) {
+        }
 
-        EventChannel(messenger, dlChannel).setStreamHandler(object : EventChannel.StreamHandler {
-            override fun onListen(args: Any?, sink: EventChannel.EventSink?) { dlSink = sink }
-            override fun onCancel(args: Any?) { dlSink = null }
-        })
-
+        try {
         MethodChannel(messenger, vizChannel).setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestAudioPermission" -> requestAudioPermission(result)
@@ -62,6 +94,8 @@ class MainActivity : FlutterActivity() {
             override fun onListen(args: Any?, sink: EventChannel.EventSink?) { vizSink = sink }
             override fun onCancel(args: Any?) { vizSink = null }
         })
+        } catch (t: Throwable) {
+        }
     }
 
     // ---------------- yt-dlp ----------------
@@ -72,6 +106,10 @@ class MainActivity : FlutterActivity() {
                 val q = call.argument<String>("query") ?: ""
                 val limit = call.argument<Int>("limit") ?: 20
                 Thread {
+                    if (!ensureYt()) {
+                        runOnUiThread { result.error("yt_unavailable", "محرك يوتيوب مش جاهز", null) }
+                        return@Thread
+                    }
                     try {
                         val req = YoutubeDLRequest("ytsearch$limit:$q")
                         req.addOption("--dump-json")
@@ -112,6 +150,10 @@ class MainActivity : FlutterActivity() {
             "extract" -> {
                 val id = call.argument<String>("id") ?: ""
                 Thread {
+                    if (!ensureYt()) {
+                        runOnUiThread { result.error("yt_unavailable", "محرك يوتيوب مش جاهز", null) }
+                        return@Thread
+                    }
                     try {
                         val req = YoutubeDLRequest("https://www.youtube.com/watch?v=$id")
                         req.addOption("-f", "bestaudio[ext=m4a]/bestaudio/best")
@@ -142,6 +184,10 @@ class MainActivity : FlutterActivity() {
                 val id = call.argument<String>("id") ?: ""
                 val dir = call.argument<String>("dir") ?: filesDir.absolutePath
                 Thread {
+                    if (!ensureYt()) {
+                        runOnUiThread { result.error("yt_unavailable", "محرك يوتيوب مش جاهز", null) }
+                        return@Thread
+                    }
                     try {
                         val folder = File(dir)
                         if (!folder.exists()) folder.mkdirs()
