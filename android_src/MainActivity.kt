@@ -18,8 +18,8 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
 
-    private val ytChannel = "esma3/yt"
-    private val dlChannel = "esma3/dl"
+    private val ytChannel = "sada/yt"
+    private val dlChannel = "sada/dl"
     private val vizChannel = "esma3/viz"
     private val vizStream = "esma3/vizStream"
 
@@ -63,10 +63,18 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
-        try {
-            methodChannel = MethodChannel(messenger, ytChannel)
-            methodChannel?.setMethodCallHandler { call, result -> handleYt(call, result) }
-        } catch (t: Throwable) {
+        // قناة البحث/التحميل: بتتسجل الأول وبشكل مباشر، من غير أي try حوالينها
+        val ytMc = MethodChannel(messenger, ytChannel)
+        methodChannel = ytMc
+        ytMc.setMethodCallHandler { call, result ->
+            try {
+                handleYt(call, result)
+            } catch (t: Throwable) {
+                try {
+                    result.error("handler_failed", t.message ?: "خطأ غير متوقع", null)
+                } catch (_: Throwable) {
+                }
+            }
         }
 
         try {
