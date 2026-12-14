@@ -564,6 +564,7 @@ class SearchScreenState extends State<SearchScreen> {
   List<Track> _results = [];
   bool _loading = false;
   String? _error;
+  String _filter = 'الكل';
 
   void focusField() => _focus.requestFocus();
 
@@ -587,9 +588,14 @@ class SearchScreenState extends State<SearchScreen> {
       _loading = true;
       _error = null;
     });
+    final raw = q.trim();
+    var query = raw;
+    if (_filter == 'أغاني') query = '$raw song';
+    if (_filter == 'ألبومات') query = '$raw album';
+    if (_filter == 'فنانين') query = '$raw artist';
     try {
-      final list = await YtService.I.search(q, limit: 25);
-      await Store.I.addRecent(q.trim());
+      final list = await YtService.I.search(query, limit: 25);
+      await Store.I.addRecent(raw);
       if (!mounted) return;
       setState(() {
         _results = list;
@@ -661,6 +667,15 @@ class SearchScreenState extends State<SearchScreen> {
                 ),
             ],
           ),
+        ),
+        const SizedBox(height: 14),
+        _Chips(
+          items: const ['الكل', 'أغاني', 'ألبومات', 'فنانين'],
+          active: _filter,
+          onTap: (v) {
+            setState(() => _filter = v);
+            if (_ctrl.text.trim().length >= 2) _search(_ctrl.text);
+          },
         ),
         const SizedBox(height: 16),
         if (showRecent && Store.I.recent.isNotEmpty) ...[
