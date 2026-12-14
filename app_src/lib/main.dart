@@ -377,8 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await PlayerService.I.playTrack(t, list);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kCard));
+        _snack(context, 'مش قادر يشغّل: $e');
       }
     }
   }
@@ -566,8 +565,7 @@ class _TrackRowState extends State<TrackRow> {
     } catch (e) {
       if (mounted) {
         setState(() => _pct = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('التنزيل فشل: $e'), backgroundColor: kCard));
+        _snack(context, 'التنزيل فشل: $e');
       }
     }
   }
@@ -680,8 +678,7 @@ class _TrackRowState extends State<TrackRow> {
       setState(() {});
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kCard));
+        _snack(context, 'مش قادر يشغّل: $e');
       }
     }
   }
@@ -1143,11 +1140,22 @@ Widget _setSwitch(bool value, ValueChanged<bool> onChanged) {
   );
 }
 
+/// رسالة قصيرة عائمة فوق التاب بار (مش بتغطيه).
 void _snack(BuildContext context, String msg) {
   try {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: kCard2),
-    );
+    final bottom = MediaQuery.of(context).padding.bottom;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(msg, style: const TextStyle(fontSize: 13)),
+          backgroundColor: kCard2,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.fromLTRB(16, 0, 16, 98 + bottom),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   } catch (_) {}
 }
 
@@ -1805,9 +1813,9 @@ class MiniPlayer extends StatelessWidget {
       stream: p.currentStream,
       builder: (context, snap) {
         final t = p.current;
-        if (t == null) return const SizedBox(height: 96);
+        if (t == null) return const SizedBox(height: 8);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 88),
+          padding: EdgeInsets.fromLTRB(18, 0, 18, 96 + MediaQuery.of(context).padding.bottom),
           child: GestureDetector(
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const PlayingScreen())),
@@ -2375,9 +2383,7 @@ class _LogScreenState extends State<LogScreen> {
               try {
                 await Clipboard.setData(ClipboardData(text: _text));
                 if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('اتنسخ'), backgroundColor: kCard2),
-                );
+                _snack(context, 'اتنسخ');
               } catch (_) {}
             },
           ),

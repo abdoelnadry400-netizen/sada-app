@@ -163,4 +163,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/07_now_playing.png'));
   });
+
+  testWidgets('08 settings with snackbar', (tester) async {
+    await _pumpApp(tester);
+    await _tapTab(tester, 2);
+    await tester.tap(find.text('المظهر'), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 400));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/08_settings_snack.png'));
+  });
 }
