@@ -8,13 +8,21 @@ import 'package:just_audio/just_audio.dart';
 
 import 'services.dart';
 
-const kBg = Color(0xFF0C0D10);
-const kBg2 = Color(0xFF14161C);
-const kBg3 = Color(0xFF1B1E26);
-const kGold = Color(0xFFE5A93C);
-const kText = Color(0xFFF4F1EA);
-const kMuted = Color(0xFF9A9AA6);
-const kLine = Color(0xFF252833);
+// ===== نظام التصميم من تصميم المستخدم =====
+const kPage = Color(0xFFF7F8F9);
+const kCard = Color(0xFFFFFFFF);
+const kInk = Color(0xFF111827);
+const kMuted = Color(0xFF6B7280);
+const kTeal = Color(0xFF0F766E);
+const kTealDeep = Color(0xFF115E59);
+const kTealBright = Color(0xFF14B8A6);
+const kSoft = Color(0xFFE6F2F1);
+const kBorder = Color(0xFFEEF0F2);
+const kTrack = Color(0xFFE9EBEE);
+const kGray = Color(0xFF8A919C);
+
+const kShadow = BoxShadow(color: Color(0x0F0F172A), blurRadius: 16, offset: Offset(0, 6));
+const kShadowSoft = BoxShadow(color: Color(0x0D0F172A), blurRadius: 14, offset: Offset(0, 4));
 
 void main() {
   runApp(const SadaApp());
@@ -29,15 +37,15 @@ class SadaApp extends StatelessWidget {
       title: 'صدى',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: kBg,
-        colorScheme: const ColorScheme.dark(
-          primary: kGold,
-          secondary: kGold,
-          surface: kBg2,
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: kPage,
+        colorScheme: const ColorScheme.light(
+          primary: kTeal,
+          secondary: kTeal,
+          surface: kCard,
         ),
-        fontFamily: 'Cairo',
         useMaterial3: true,
+        fontFamily: 'Tajawal',
       ),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
@@ -48,6 +56,9 @@ class SadaApp extends StatelessWidget {
   }
 }
 
+/* ============================================================
+   الهيكل: ٤ تبويبات + مشغل مصغّر عائم + تاب بار عائم
+   ============================================================ */
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
   @override
@@ -57,9 +68,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   bool ready = false;
-  final _exploreKey = GlobalKey<ExploreScreenState>();
-
-  int _pageFor(int t) => t <= 1 ? 0 : t - 1;
+  final _searchKey = GlobalKey<SearchScreenState>();
 
   @override
   void initState() {
@@ -76,119 +85,78 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     if (!ready) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: kGold)),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: kTeal)));
     }
-    final pages = [
-      ExploreScreen(key: _exploreKey),
-      const DownloadsScreen(),
-      const LibraryScreen(),
-    ];
+    final pages = [const HomeScreen(), SearchScreen(key: _searchKey), const DownloadsScreen(), const LibraryScreen()];
     return Scaffold(
+      backgroundColor: kPage,
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            const _TopBar(),
-            Expanded(child: IndexedStack(index: _pageFor(tab), children: pages)),
-            const PlayerBar(),
+            IndexedStack(index: tab, children: pages),
+            Positioned(left: 0, right: 0, bottom: 0, child: const MiniPlayer()),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SadaNav(
+                index: tab,
+                onTap: (i) {
+                  setState(() => tab = i);
+                  if (i == 1) _searchKey.currentState?.focusField();
+                },
+              ),
+            ),
           ],
         ),
       ),
-      bottomNavigationBar: SadaTabBar(
-        index: tab,
-        onTap: (i) {
-          setState(() => tab = i);
-          if (i == 1) _exploreKey.currentState?.focusSearch();
-        },
-      ),
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar();
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-      child: Row(
-        children: [
-          const Icon(Icons.graphic_eq, color: kGold, size: 26),
-          const SizedBox(width: 8),
-          const Text('صدى',
-              style: TextStyle(
-                  color: kGold, fontSize: 24, fontWeight: FontWeight.w800)),
-          const Spacer(),
-          Text('يوتيوب · أغاني كاملة',
-              style: TextStyle(color: kMuted.withValues(alpha: .9), fontSize: 11)),
-        ],
-      ),
-    );
-  }
-}
-
-/* ------------------------------ استكشاف ------------------------------ */
-
+/* ============================================================
+   الرئيسية
+   ============================================================ */
 const kCategories = <String, List<String>>{
   'رائجة': ['عمرو دياب', 'تامر حسني', 'محمد حماقي', 'شيرين عبد الوهاب'],
   'مصرية': ['محمد منير', 'أنغام', 'كايروكي', 'بهاء سلطان'],
-  'طرب وكلاسيكيات': ['أم كلثوم', 'عبد الحليم حافظ', 'محمد عبد الوهاب', 'فريد الأطرش'],
-  'راب عربي': ['مروان بابلو', 'ويجز', 'أبو الأنوار', 'مسار إجباري'],
+  'طرب': ['أم كلثوم', 'عبد الحليم حافظ', 'محمد عبد الوهاب'],
+  'راب': ['مروان بابلو', 'ويجز', 'أبو الأنوار'],
   'هادئة': ['موسيقى هادئة عربية', 'بيانو هادي', 'عود عربي'],
-  'عالمي': ['The Weeknd', 'Adele', 'Coldplay', 'Dua Lipa'],
+  'عالمي': ['The Weeknd', 'Adele', 'Coldplay'],
 };
 
-class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
   @override
-  State<ExploreScreen> createState() => ExploreScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class ExploreScreenState extends State<ExploreScreen> {
-  final _searchCtrl = TextEditingController();
-  final _searchFocus = FocusNode();
-
-  void focusSearch() {
-    _searchFocus.requestFocus();
-  }
-
-  Timer? _debounce;
-  String _category = 'رائجة';
-  String _filter = 'all';
-  String _title = 'أغاني رائجة';
-  List<Track> _all = [];
+class _HomeScreenState extends State<HomeScreen> {
+  String _cat = 'رائجة';
+  List<Track> _tracks = [];
   bool _loading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadCategory('رائجة');
+    _load('رائجة');
   }
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _searchCtrl.dispose();
-    _searchFocus.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadCategory(String cat) async {
+  Future<void> _load(String cat) async {
     setState(() {
+      _cat = cat;
       _loading = true;
       _error = null;
-      _category = cat;
-      _title = cat == 'رائجة' ? 'أغاني رائجة' : cat;
     });
-    final terms = kCategories[cat] ?? const <String>[];
-    final out = <Track>[];
-    final seen = <String>{};
     try {
+      final terms = kCategories[cat] ?? const <String>[];
       final lists = await Future.wait(
-          terms.map((t) => YtService.I.search(t, limit: 6).catchError((_) => <Track>[])));
+          terms.map((t) => YtService.I.search(t, limit: 5).catchError((_) => <Track>[])));
+      final out = <Track>[];
+      final seen = <String>{};
       final maxLen = lists.fold<int>(0, (m, l) => l.length > m ? l.length : m);
       for (var i = 0; i < maxLen; i++) {
         for (final l in lists) {
@@ -197,9 +165,9 @@ class ExploreScreenState extends State<ExploreScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _all = out;
+        _tracks = out;
         _loading = false;
-        _error = out.isEmpty ? 'مفيش نتايج. اتأكد من النت وجرّب تاني.' : null;
+        if (out.isEmpty) _error = 'مفيش نتايج. اتأكد من النت وجرّب تاني.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -210,134 +178,70 @@ class ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  Future<void> _doSearch(String q) async {
-    if (q.trim().isEmpty) {
-      _loadCategory(_category);
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-      _title = 'نتايج: $q';
-    });
-    try {
-      final list = await YtService.I.search(q, limit: 25);
-      await Store.I.addRecent(q.trim());
-      if (!mounted) return;
-      setState(() {
-        _all = list;
-        _loading = false;
-        _error = list.isEmpty ? 'مفيش نتايج للبحث ده.' : null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = 'البحث فشل: $e';
-      });
-    }
-  }
-
-  List<Track> get _filtered {
-    var list = List<Track>.from(_all);
-    if (_filter == 'popular') {
-      list.sort((a, b) => b.views.compareTo(a.views));
-      if (list.length > 20) list = list.sublist(0, 20);
-    } else if (_filter == 'full') {
-      list = list.where((t) => t.duration >= 90).toList();
-    }
-    return list;
+  String get _greeting {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'صباح الخير';
+    if (h < 18) return 'مساء الخير';
+    return 'مساء الخير';
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = _filtered;
+    final featured = _tracks.isNotEmpty ? _tracks.first : null;
     return RefreshIndicator(
-      color: kGold,
-      backgroundColor: kBg2,
-      onRefresh: () => _loadCategory(_category),
+      color: kTeal,
+      onRefresh: () => _load(_cat),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(18, 6, 18, 190),
         children: [
-          TextField(
-            controller: _searchCtrl,
-            focusNode: _searchFocus,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _doSearch,
-            onChanged: (v) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 450), () {
-                if (v.trim().length >= 2) _doSearch(v);
-              });
-            },
-            decoration: InputDecoration(
-              hintText: 'دوّر على أغنية أو مطرب…',
-              hintStyle: const TextStyle(color: kMuted),
-              filled: true,
-              fillColor: kBg2,
-              prefixIcon: const Icon(Icons.search, color: kMuted),
-              contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: kLine),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: kLine),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: kGold),
-              ),
-            ),
-            style: const TextStyle(color: kText),
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
-              for (final f in const {
-                'all': 'الكل',
-                'popular': 'أشهر',
-                'full': 'كاملة'
-              }.entries) ...[
-                _ChipBtn(
-                  label: f.value,
-                  active: _filter == f.key,
-                  onTap: () => setState(() => _filter = f.key),
-                ),
-                const SizedBox(width: 8),
-              ],
+              Expanded(
+                child: Text(_greeting,
+                    style: const TextStyle(
+                        fontSize: 23, fontWeight: FontWeight.w700, color: kInk)),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                icon: const Icon(Icons.settings_outlined, color: kMuted, size: 22),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
+          const SizedBox(height: 6),
+          _SearchPill(onTap: () => DefaultTabController.of(context)),
+          const SizedBox(height: 13),
+          _Chips(
+            items: kCategories.keys.toList(),
+            active: _cat,
+            onTap: _load,
+          ),
+          const SizedBox(height: 13),
+          if (featured != null)
+            FeaturedCard(
+              track: featured,
+              subtitle: '${_cat} · ${_tracks.length} أغنية',
+              onPlay: () => _play(featured, _tracks),
+            ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (final c in kCategories.keys) ...[
-                  _MoodBtn(
-                    label: c,
-                    active: _category == c && _searchCtrl.text.isEmpty,
-                    onTap: () {
-                      _searchCtrl.clear();
-                      _loadCategory(c);
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                ],
+                const Text('مقترح لك',
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                Text('${_tracks.length} أغنية',
+                    style: const TextStyle(fontSize: 12, color: kMuted)),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(_title,
-              style: const TextStyle(
-                  color: kText, fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           if (_loading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator(color: kGold)),
+              child: Center(child: CircularProgressIndicator(color: kTeal)),
             )
           else if (_error != null)
             Padding(
@@ -348,17 +252,94 @@ class ExploreScreenState extends State<ExploreScreen> {
                       style: const TextStyle(color: kMuted))),
             )
           else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 190,
-                mainAxisExtent: 236,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+            ..._tracks.map((t) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: TrackRow(track: t, list: _tracks),
+                )),
+        ],
+      ),
+    );
+  }
+
+  void _play(Track t, List<Track> list) async {
+    try {
+      await PlayerService.I.playTrack(t, list);
+      if (mounted) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlayingScreen()));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kInk));
+      }
+    }
+  }
+}
+
+/// خانة بحث شكلها زي التصميم — بتودّي لتبويب البحث.
+class _SearchPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _SearchPill({required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(23),
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: kCard,
+          borderRadius: BorderRadius.circular(23),
+          boxShadow: const [kShadowSoft],
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.search, size: 20, color: kMuted),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('ابحث عن أغنية أو فنان',
+                  style: TextStyle(fontSize: 13, color: kMuted)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// شريط التصنيفات: خلفية رمادية وفيه شريحة بيضا للتصنيف المفتوح.
+class _Chips extends StatelessWidget {
+  final List<String> items;
+  final String active;
+  final ValueChanged<String> onTap;
+  const _Chips({required this.items, required this.active, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: kTrack, borderRadius: BorderRadius.circular(99)),
+      child: Row(
+        children: [
+          for (final c in items)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onTap(c),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: c == active ? kCard : Colors.transparent,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: c == active ? const [kShadowSoft] : null,
+                  ),
+                  child: Text(c,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: c == active ? kTeal : kMuted,
+                          fontWeight: c == active ? FontWeight.w700 : FontWeight.w400)),
+                ),
               ),
-              itemCount: list.length,
-              itemBuilder: (c, i) => TrackCard(track: list[i], list: list),
             ),
         ],
       ),
@@ -366,225 +347,114 @@ class ExploreScreenState extends State<ExploreScreen> {
   }
 }
 
-class _ChipBtn extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  const _ChipBtn({required this.label, required this.active, required this.onTap});
+/// الكارت المميز: تيل بتدرّج + دوائر + عنوان + زر تشغيل أبيض.
+class FeaturedCard extends StatelessWidget {
+  final Track track;
+  final String subtitle;
+  final VoidCallback onPlay;
+  const FeaturedCard({super.key, required this.track, required this.subtitle, required this.onPlay});
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(99),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? kGold.withValues(alpha: .15) : kBg2,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: active ? kGold : kLine),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: SizedBox(
+        height: 146,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(painter: _FeaturedPainter()),
+            Positioned(
+              right: 24,
+              bottom: 20,
+              left: 90,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 3),
+                  Text(subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 11)),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 18,
+              bottom: 18,
+              child: GestureDetector(
+                onTap: onPlay,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6))],
+                  ),
+                  child: const Icon(Icons.play_arrow, color: kTeal, size: 26),
+                ),
+              ),
+            ),
+          ],
         ),
-        child: Text(label,
-            style: TextStyle(
-                color: active ? kGold : kMuted,
-                fontSize: 13,
-                fontWeight: FontWeight.w600)),
       ),
     );
   }
 }
 
-class _MoodBtn extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-  const _MoodBtn({required this.label, required this.active, required this.onTap});
+class _FeaturedPainter extends CustomPainter {
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: active ? kGold : kBg2,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: active ? kGold : kLine),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color: active ? const Color(0xFF1A1206) : kText,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700)),
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = kTeal);
+    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.62,
+        Paint()..color = kTealDeep);
+    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.41,
+        Paint()..color = kTealBright);
+    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.2), size.height * 0.21,
+        Paint()..color = const Color(0xFFFDE68A));
+    final wave = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(0, size.height * 0.72)
+      ..quadraticBezierTo(size.width * 0.26, size.height * 0.45, size.width * 0.53, size.height * 0.74)
+      ..quadraticBezierTo(size.width * 0.8, size.height, size.width, size.height * 0.62)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(wave, Paint()..color = const Color(0xA6042F2E));
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/* ------------------------------ كارت الأغنية ------------------------------ */
-
-class TrackCard extends StatefulWidget {
+/* ============================================================
+   صف الأغنية
+   ============================================================ */
+class TrackRow extends StatefulWidget {
   final Track track;
   final List<Track> list;
-  const TrackCard({super.key, required this.track, required this.list});
+  final String? trailingNote;
+  const TrackRow({super.key, required this.track, required this.list, this.trailingNote});
 
   @override
-  State<TrackCard> createState() => _TrackCardState();
+  State<TrackRow> createState() => _TrackRowState();
 }
 
-class _TrackCardState extends State<TrackCard> {
-  Track get track => widget.track;
-  List<Track> get list => widget.list;
-
-  @override
-  Widget build(BuildContext context) {
-    final isFav = Store.I.isFav(track.id);
-    return InkWell(
-      onTap: () => _play(context, track, list),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: kBg2,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-              color: PlayerService.I.current?.id == track.id ? kGold : kLine),
-        ),
-        padding: const EdgeInsets.all(9),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: Image.network(track.thumb,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                            color: kBg3,
-                            child: const Icon(Icons.music_note, color: kMuted))),
-                  ),
-                ),
-                Positioned(
-                  left: 6,
-                  bottom: 6,
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: const BoxDecoration(
-                        color: kGold, shape: BoxShape.circle),
-                    child: const Icon(Icons.play_arrow,
-                        color: Color(0xFF191004), size: 22),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(track.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: kText, fontSize: 13, fontWeight: FontWeight.w700)),
-            Text(track.artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: kMuted, fontSize: 11.5)),
-            const Spacer(),
-            Row(
-              children: [
-                DownloadButton(track: track),
-                const Spacer(),
-                InkWell(
-                  onTap: () async {
-                    await Store.I.toggleFav(track);
-                    if (mounted) setState(() {});
-                  },
-                  child: Icon(isFav ? Icons.favorite : Icons.favorite_border,
-                      size: 17, color: isFav ? kGold : kMuted),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _addToPlaylist(context, track),
-                  child: const Icon(Icons.playlist_add, size: 18, color: kMuted),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _play(BuildContext context, Track t, List<Track> l) async {
-    try {
-      await PlayerService.I.playTrack(t, l);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kBg3));
-      }
-    }
-  }
-
-  void _addToPlaylist(BuildContext context, Track t) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: kBg2,
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('ضيف لقائمة',
-                  style: TextStyle(
-                      color: kText, fontSize: 15, fontWeight: FontWeight.w800)),
-            ),
-            ...Store.I.playlists.map((p) => ListTile(
-                  title: Text(p.name, style: const TextStyle(color: kText)),
-                  subtitle: Text('${p.tracks.length} أغنية',
-                      style: const TextStyle(color: kMuted, fontSize: 11)),
-                  onTap: () async {
-                    if (!p.tracks.any((e) => e.id == t.id)) p.tracks.add(t);
-                    await Store.I.savePlaylists();
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                )),
-            ListTile(
-              leading: const Icon(Icons.add, color: kGold),
-              title: const Text('قائمة جديدة',
-                  style: TextStyle(color: kGold, fontWeight: FontWeight.w700)),
-              onTap: () async {
-                final name = 'قائمة ${Store.I.playlists.length + 1}';
-                Store.I.playlists.add(Playlist(name: name, tracks: [t]));
-                await Store.I.savePlaylists();
-                if (context.mounted) Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class DownloadButton extends StatefulWidget {
-  final Track track;
-  const DownloadButton({super.key, required this.track});
-  @override
-  State<DownloadButton> createState() => _DownloadButtonState();
-}
-
-class _DownloadButtonState extends State<DownloadButton> {
-  double? _pct;
-  bool _done = false;
+class _TrackRowState extends State<TrackRow> {
   StreamSubscription? _sub;
+  double? _pct;
+  bool _fav = false;
 
   @override
   void initState() {
     super.initState();
-    _done = Store.I.isDownloaded(widget.track.id);
+    _fav = Store.I.isFav(widget.track.id);
     _sub = YtService.I.progress.listen((e) {
       if (e['id'] == widget.track.id && mounted) {
         setState(() => _pct = (e['pct'] as num?)?.toDouble());
@@ -598,339 +468,735 @@ class _DownloadButtonState extends State<DownloadButton> {
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _download() async {
     setState(() => _pct = 0);
     try {
       final dir = await Store.I.downloadsDir();
       final path = await YtService.I.download(widget.track, dir);
-      final t = widget.track.copyWith(localPath: path);
-      await Store.I.addDownload(t);
-      if (mounted) setState(() { _done = true; _pct = null; });
+      await Store.I.addDownload(widget.track.copyWith(localPath: path));
+      if (mounted) setState(() => _pct = null);
     } catch (e) {
       if (mounted) {
         setState(() => _pct = null);
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('التنزيل فشل: $e'), backgroundColor: kBg3));
+            SnackBar(content: Text('التنزيل فشل: $e'), backgroundColor: kInk));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_done) {
-      return Row(mainAxisSize: MainAxisSize.min, children: const [
-        Icon(Icons.check_circle, color: kGold, size: 15),
-        SizedBox(width: 3),
-        Text('محفوظة', style: TextStyle(color: kGold, fontSize: 10.5)),
-      ]);
-    }
-    if (_pct != null) {
-      return SizedBox(
-        width: 44,
-        height: 18,
-        child: Row(children: [
+    final p = PlayerService.I;
+    final isCurrent = p.current?.id == widget.track.id;
+    final playing = isCurrent && p.player.playing;
+    final saved = Store.I.isDownloaded(widget.track.id);
+    return Container(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: kCard,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: kBorder),
+        boxShadow: const [kShadowSoft],
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.network(widget.track.thumb,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                    width: 48, height: 48, color: kSoft, child: const Icon(Icons.music_note, color: kTeal))),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: _pct! / 100,
-                minHeight: 5,
-                backgroundColor: kBg3,
-                valueColor: const AlwaysStoppedAnimation(kGold),
+            child: GestureDetector(
+              onTap: () => _play(context),
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                  const SizedBox(height: 3),
+                  Text(widget.trailingNote ?? widget.track.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, color: kMuted)),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          Text('${_pct!.toInt()}%',
-              style: const TextStyle(color: kGold, fontSize: 9.5)),
-        ]),
-      );
-    }
-    return InkWell(
-      onTap: _start,
-      child: const Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.download, size: 15, color: kMuted),
-        SizedBox(width: 3),
-        Text('تنزيل', style: TextStyle(color: kMuted, fontSize: 10.5)),
-      ]),
-    );
-  }
-}
-
-/* ------------------------------ المشغل السفلي ------------------------------ */
-
-class PlayerBar extends StatelessWidget {
-  const PlayerBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = PlayerService.I;
-    return StreamBuilder<Track?>(
-      stream: p.currentStream,
-      builder: (context, snap) {
-        final t = p.current;
-        if (t == null) return const SizedBox.shrink();
-        return Container(
-          decoration: const BoxDecoration(
-            color: kBg2,
-            border: Border(top: BorderSide(color: kLine)),
-          ),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+          if (_pct != null)
+            SizedBox(
+              width: 40,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(9),
-                    child: Image.network(t.thumb,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            Container(width: 44, height: 44, color: kBg3)),
+                    child: LinearProgressIndicator(
+                        value: _pct! / 100, minHeight: 4, backgroundColor: kTrack, valueColor: const AlwaysStoppedAnimation(kTeal)),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(t.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: kText,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700)),
-                        Text(t.artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: kMuted, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                  StreamBuilder<PlayerState>(
-                    stream: p.player.playerStateStream,
-                    builder: (c, s) {
-                      final playing = s.data?.playing ?? false;
-                      return IconButton(
-                        onPressed: () => p.toggle(),
-                        icon: Icon(playing ? Icons.pause_circle : Icons.play_circle,
-                            color: kGold, size: 38),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    onPressed: () => p.next(),
-                    icon: const Icon(Icons.skip_next, color: kText),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const NowPlaying())),
-                    icon: const Icon(Icons.open_in_full, color: kMuted, size: 20),
-                  ),
+                  const SizedBox(height: 3),
+                  Text('${_pct!.toInt()}%', style: const TextStyle(fontSize: 9, color: kTeal)),
                 ],
               ),
-              StreamBuilder<Duration>(
-                stream: p.player.positionStream,
-                builder: (c, s) {
-                  final pos = s.data ?? Duration.zero;
-                  final dur = p.player.duration ?? Duration.zero;
-                  final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
-                  return SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape:
-                          const RoundSliderThumbShape(enabledThumbRadius: 6),
-                      overlayShape:
-                          const RoundSliderOverlayShape(overlayRadius: 12),
-                      activeTrackColor: kGold,
-                      inactiveTrackColor: kBg3,
-                      thumbColor: kGold,
-                    ),
-                    child: Slider(
-                      value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
-                      max: max,
-                      onChanged: (v) =>
-                          p.player.seek(Duration(milliseconds: v.toInt())),
-                    ),
-                  );
-                },
+            )
+          else
+            IconButton(
+              onPressed: saved ? null : _download,
+              icon: Icon(saved ? Icons.check_circle : Icons.download_outlined,
+                  size: 20, color: saved ? kTeal : kMuted),
+              splashRadius: 20,
+            ),
+          GestureDetector(
+            onTap: () => _play(context),
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: playing ? kTeal : kSoft, shape: BoxShape.circle),
+              child: Icon(playing ? Icons.pause : Icons.play_arrow,
+                  size: 19, color: playing ? Colors.white : kTeal),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _play(BuildContext context) async {
+    final p = PlayerService.I;
+    if (p.current?.id == widget.track.id) {
+      await p.toggle();
+      setState(() {});
+      return;
+    }
+    try {
+      await p.playTrack(widget.track, widget.list);
+      setState(() {});
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('مش قادر يشغّل: $e'), backgroundColor: kInk));
+      }
+    }
+  }
+}
+
+/* ============================================================
+   البحث
+   ============================================================ */
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key});
+  @override
+  State<SearchScreen> createState() => SearchScreenState();
+}
+
+class SearchScreenState extends State<SearchScreen> {
+  final _ctrl = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _debounce;
+  List<Track> _results = [];
+  bool _loading = false;
+  String? _error;
+
+  void focusField() => _focus.requestFocus();
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search(String q) async {
+    if (q.trim().isEmpty) {
+      setState(() {
+        _results = [];
+        _error = null;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final list = await YtService.I.search(q, limit: 25);
+      await Store.I.addRecent(q.trim());
+      if (!mounted) return;
+      setState(() {
+        _results = list;
+        _loading = false;
+        if (list.isEmpty) _error = 'مفيش نتايج للبحث ده.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'البحث فشل: $e';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      children: [
+        Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+              color: kCard, borderRadius: BorderRadius.circular(23), boxShadow: const [kShadowSoft]),
+          child: Row(
+            children: [
+              const Icon(Icons.search, size: 20, color: kMuted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _ctrl,
+                  focusNode: _focus,
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(fontSize: 13, color: kInk),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    hintText: 'ابحث عن أغنية أو فنان',
+                    hintStyle: TextStyle(fontSize: 13, color: kMuted),
+                  ),
+                  onSubmitted: _search,
+                  onChanged: (v) {
+                    _debounce?.cancel();
+                    _debounce = Timer(const Duration(milliseconds: 500), () {
+                      if (v.trim().length >= 2) _search(v);
+                    });
+                  },
+                ),
               ),
+              if (_ctrl.text.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    _ctrl.clear();
+                    setState(() => _results = []);
+                  },
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: const BoxDecoration(color: kTrack, shape: BoxShape.circle),
+                    child: const Icon(Icons.close, size: 13, color: kMuted),
+                  ),
+                ),
             ],
           ),
-        );
-      },
+        ),
+        const SizedBox(height: 14),
+        if (_results.isEmpty && _error == null && Store.I.recent.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6),
+            child: Text('آخر بحث',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: Store.I.recent
+                .map((q) => GestureDetector(
+                      onTap: () {
+                        _ctrl.text = q;
+                        _search(q);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                            color: kCard,
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(color: kBorder)),
+                        child: Text(q, style: const TextStyle(fontSize: 12, color: kMuted)),
+                      ),
+                    ))
+                .toList(),
+          ),
+        ],
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator(color: kTeal)),
+          )
+        else if (_error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 30),
+            child: Center(
+                child: Text(_error!, style: const TextStyle(color: kMuted))),
+          )
+        else
+          ..._results.map((t) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: TrackRow(track: t, list: _results),
+              )),
+      ],
     );
   }
 }
 
-/* ------------------------------ شاشة الاستماع ------------------------------ */
-
-class NowPlaying extends StatefulWidget {
-  const NowPlaying({super.key});
+/* ============================================================
+   التنزيلات
+   ============================================================ */
+class DownloadsScreen extends StatefulWidget {
+  const DownloadsScreen({super.key});
   @override
-  State<NowPlaying> createState() => _NowPlayingState();
+  State<DownloadsScreen> createState() => _DownloadsScreenState();
 }
 
-class _NowPlayingState extends State<NowPlaying> {
+class _DownloadsScreenState extends State<DownloadsScreen> {
+  int _bytes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _calc();
+  }
+
+  Future<void> _calc() async {
+    var total = 0;
+    for (final t in Store.I.downloads) {
+      if (t.localPath != null) {
+        final f = File(t.localPath!);
+        if (f.existsSync()) total += await f.length();
+      }
+    }
+    if (mounted) setState(() => _bytes = total);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = Store.I.downloads;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      children: [
+        Row(
+          children: [
+            const Text('التنزيلات',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+            const Spacer(),
+            Text('${(_bytes / 1048576).toStringAsFixed(1)} ميجا',
+                style: const TextStyle(fontSize: 12, color: kTeal)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text('${list.length} أغنية محفوظة على جهازك',
+            style: const TextStyle(fontSize: 12, color: kMuted)),
+        const SizedBox(height: 14),
+        if (list.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(
+                child: Text('مفيش حاجة محفوظة لسه. دوس التنزيل على أي أغنية.',
+                    style: TextStyle(color: kMuted, fontSize: 13))),
+          ),
+        ...list.map((t) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Dismissible(
+                key: ValueKey(t.id),
+                direction: DismissDirection.endToStart,
+                onDismissed: (_) async {
+                  await Store.I.removeDownload(t);
+                  setState(() {});
+                  _calc();
+                },
+                background: Container(
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.only(left: 20),
+                  decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(30)),
+                  child: const Icon(Icons.delete_outline, color: Color(0xFFB91C1C)),
+                ),
+                child: TrackRow(track: t, list: list),
+              ),
+            )),
+      ],
+    );
+  }
+}
+
+/* ============================================================
+   المفضلة وقوائم التشغيل
+   ============================================================ */
+class LibraryScreen extends StatefulWidget {
+  const LibraryScreen({super.key});
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  final _name = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 190),
+      children: [
+        const Text('المفضلة',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 12),
+        if (Store.I.favorites.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Text('مفيش مفضلة لسه.', style: TextStyle(color: kMuted, fontSize: 13)),
+          ),
+        ...Store.I.favorites.map((t) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: TrackRow(
+                track: t,
+                list: Store.I.favorites,
+                trailingNote: '${t.artist} · ${t.durationText}',
+              ),
+            )),
+        const SizedBox(height: 22),
+        const Text('قوائم التشغيل',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                    color: kCard, borderRadius: BorderRadius.circular(22), border: Border.all(color: kBorder)),
+                child: TextField(
+                  controller: _name,
+                  style: const TextStyle(fontSize: 13, color: kInk),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    hintText: 'اسم قائمة جديدة…',
+                    hintStyle: TextStyle(fontSize: 13, color: kMuted),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () async {
+                final name = _name.text.trim();
+                if (name.isEmpty) return;
+                Store.I.playlists.add(Playlist(name: name));
+                await Store.I.savePlaylists();
+                _name.clear();
+                setState(() {});
+              },
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                decoration: BoxDecoration(color: kTeal, borderRadius: BorderRadius.circular(22)),
+                alignment: Alignment.center,
+                child: const Text('إنشاء',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...Store.I.playlists.map((p) => Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                  color: kCard, borderRadius: BorderRadius.circular(24), border: Border.all(color: kBorder)),
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                iconColor: kTeal,
+                collapsedIconColor: kMuted,
+                title: Text(p.name,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
+                subtitle: Text('${p.tracks.length} أغنية',
+                    style: const TextStyle(fontSize: 11, color: kMuted)),
+                children: p.tracks
+                    .map((t) => Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+                          child: TrackRow(track: t, list: p.tracks),
+                        ))
+                    .toList(),
+              ),
+            )),
+      ],
+    );
+  }
+}
+
+/* ============================================================
+   الإعدادات
+   ============================================================ */
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int _bytes = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _calc();
+  }
+
+  Future<void> _calc() async {
+    var total = 0;
+    for (final t in Store.I.downloads) {
+      if (t.localPath != null) {
+        final f = File(t.localPath!);
+        if (f.existsSync()) total += await f.length();
+      }
+    }
+    if (mounted) setState(() => _bytes = total);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kPage,
+      appBar: AppBar(
+        backgroundColor: kPage,
+        elevation: 0,
+        title: const Text('الإعدادات',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk)),
+        iconTheme: const IconThemeData(color: kInk),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+        children: [
+          _card([
+            _row('التنزيلات', '${Store.I.downloads.length} أغنية · ${(_bytes / 1048576).toStringAsFixed(1)} ميجا'),
+            _row('المفضلة', '${Store.I.favorites.length} أغنية'),
+            _row('قوائم التشغيل', '${Store.I.playlists.length} قائمة'),
+          ]),
+          const SizedBox(height: 12),
+          _card([
+            _row('المصدر', 'يوتيوب — تشغيل وتنزيل على الجهاز'),
+            _row('الذاكرة', 'محفوظة على جهازك بس'),
+          ]),
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () async {
+              for (final t in List<Track>.from(Store.I.downloads)) {
+                await Store.I.removeDownload(t);
+              }
+              setState(() {});
+              _calc();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('مسحت كل التنزيلات'), backgroundColor: kInk));
+              }
+            },
+            child: Container(
+              height: 52,
+              decoration: BoxDecoration(
+                  color: kCard, borderRadius: BorderRadius.circular(26), border: Border.all(color: kBorder)),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.delete_outline, color: Color(0xFFB91C1C), size: 20),
+                  SizedBox(width: 8),
+                  Text('مسح كل التنزيلات',
+                      style: TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w700, fontSize: 13)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Center(
+            child: Text('صدى · 1.0.0',
+                style: TextStyle(fontSize: 11, color: kMuted)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(List<Widget> children) => Container(
+        decoration: BoxDecoration(
+            color: kCard, borderRadius: BorderRadius.circular(24), border: Border.all(color: kBorder)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Column(children: children),
+      );
+
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Text(label, style: const TextStyle(fontSize: 13, color: kInk, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            Flexible(
+              child: Text(value,
+                  textAlign: TextAlign.left,
+                  style: const TextStyle(fontSize: 12, color: kMuted)),
+            ),
+          ],
+        ),
+      );
+}
+
+/* ============================================================
+   قيد التشغيل
+   ============================================================ */
+class PlayingScreen extends StatefulWidget {
+  const PlayingScreen({super.key});
+  @override
+  State<PlayingScreen> createState() => _PlayingScreenState();
+}
+
+class _PlayingScreenState extends State<PlayingScreen> {
   @override
   Widget build(BuildContext context) {
     final p = PlayerService.I;
     final t = p.current;
-    if (t == null) return const Scaffold(body: Center(child: Text('مفيش أغنية')));
+    if (t == null) {
+      return const Scaffold(body: Center(child: Text('مفيش أغنية شغالة')));
+    }
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: kPage,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: kPage,
         elevation: 0,
-        leading: IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.expand_more, color: kText)),
+        iconTheme: const IconThemeData(color: kInk),
         actions: [
           IconButton(
             onPressed: () => showModalBottomSheet(
               context: context,
-              backgroundColor: kBg2,
+              backgroundColor: kPage,
               builder: (_) => SafeArea(
                 child: ListView(
                   shrinkWrap: true,
+                  padding: const EdgeInsets.all(14),
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text('قائمة الانتظار',
-                          style: TextStyle(
-                              color: kText,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800)),
-                    ),
-                    ...p.queue.asMap().entries.map((e) => ListTile(
-                          leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(e.value.thumb,
-                                width: 40, height: 40, fit: BoxFit.cover),
-                          ),
-                          title: Text(e.value.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: e.key == p.index ? kGold : kText,
-                                  fontSize: 13)),
-                          subtitle: Text(e.value.artist,
-                              style:
-                                  const TextStyle(color: kMuted, fontSize: 11)),
-                          onTap: () {
-                            p.index = e.key;
-                            p.playTrack(e.value, p.queue);
-                            Navigator.pop(context);
-                          },
+                    const Text('قائمة الانتظار',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
+                    const SizedBox(height: 10),
+                    ...p.queue.asMap().entries.map((e) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: TrackRow(track: e.value, list: p.queue),
                         )),
                   ],
                 ),
               ),
             ),
-            icon: const Icon(Icons.queue_music, color: kText),
+            icon: const Icon(Icons.queue_music, color: kMuted),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        child: Column(
-          children: [
-            const Spacer(),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Image.network(t.thumb,
-                  width: 280,
-                  height: 280,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      Container(width: 280, height: 280, color: kBg3)),
-            ),
-            const SizedBox(height: 22),
-            Text(t.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: kText, fontSize: 19, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            Text(t.artist,
-                style: const TextStyle(color: kMuted, fontSize: 13)),
-            const SizedBox(height: 14),
-            const Viz(height: 70),
-            StreamBuilder<Duration>(
-              stream: p.player.positionStream,
-              builder: (c, s) {
-                final pos = s.data ?? Duration.zero;
-                final dur = p.player.duration ?? Duration.zero;
-                final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
-                return Column(
-                  children: [
-                    Slider(
-                      value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(32),
+            child: Image.network(t.thumb,
+                height: 296,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                    height: 296, color: kSoft, child: const Icon(Icons.music_note, size: 60, color: kTeal))),
+          ),
+          const SizedBox(height: 18),
+          Text(t.title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: kInk)),
+          const SizedBox(height: 5),
+          Text(t.artist,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: kMuted)),
+          const SizedBox(height: 14),
+          const Viz(height: 56),
+          const SizedBox(height: 6),
+          StreamBuilder<Duration>(
+            stream: p.player.positionStream,
+            builder: (c, s) {
+              final pos = s.data ?? Duration.zero;
+              final dur = p.player.duration ?? Duration.zero;
+              final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
+              final val = pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
+              return Column(
+                children: [
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 4,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                      activeTrackColor: kTeal,
+                      inactiveTrackColor: const Color(0xFFE5E7EB),
+                      thumbColor: kTeal,
+                    ),
+                    child: Slider(
+                      value: val,
                       max: max,
-                      activeColor: kGold,
-                      inactiveColor: kBg3,
-                      onChanged: (v) =>
-                          p.player.seek(Duration(milliseconds: v.toInt())),
+                      onChanged: (v) => p.player.seek(Duration(milliseconds: v.toInt())),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(_fmt(pos), style: const TextStyle(color: kMuted, fontSize: 11)),
-                          Text(_fmt(dur), style: const TextStyle(color: kMuted, fontSize: 11)),
-                        ],
-                      ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(_fmt(pos), style: const TextStyle(fontSize: 11, color: kMuted)),
+                        Text(_fmt(dur), style: const TextStyle(fontSize: 11, color: kMuted)),
+                      ],
                     ),
-                  ],
-                );
-              },
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                IconButton(
-                  onPressed: () => setState(p.toggleShuffle),
-                  icon: Icon(Icons.shuffle,
-                      color: p.shuffle ? kGold : kMuted, size: 22),
-                ),
-                IconButton(
-                  onPressed: () => p.next(step: -1),
-                  icon: const Icon(Icons.skip_previous, color: kText, size: 34),
-                ),
-                StreamBuilder<PlayerState>(
-                  stream: p.player.playerStateStream,
-                  builder: (c, s) {
-                    final playing = s.data?.playing ?? false;
-                    return IconButton(
-                      onPressed: () => p.toggle(),
-                      icon: Icon(playing ? Icons.pause_circle : Icons.play_circle,
-                          color: kGold, size: 68),
-                    );
-                  },
-                ),
-                IconButton(
-                  onPressed: () => p.next(),
-                  icon: const Icon(Icons.skip_next, color: kText, size: 34),
-                ),
-                IconButton(
-                  onPressed: () => setState(p.cycleRepeat),
-                  icon: Icon(
-                      p.repeatMode == 2
-                          ? Icons.repeat_one
-                          : Icons.repeat,
-                      color: p.repeatMode == 0 ? kMuted : kGold,
-                      size: 22),
-                ),
-              ],
-            ),
-            const Spacer(),
-          ],
-        ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              IconButton(
+                onPressed: () => setState(p.toggleShuffle),
+                icon: Icon(Icons.shuffle, size: 20, color: p.shuffle ? kTeal : kMuted),
+              ),
+              IconButton(
+                onPressed: () => p.next(step: -1),
+                icon: const Icon(Icons.skip_previous, size: 30, color: kInk),
+              ),
+              StreamBuilder<PlayerState>(
+                stream: p.player.playerStateStream,
+                builder: (c, s) {
+                  final playing = s.data?.playing ?? false;
+                  return GestureDetector(
+                    onTap: () => p.toggle(),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: const BoxDecoration(color: kTeal, shape: BoxShape.circle),
+                      child: Icon(playing ? Icons.pause : Icons.play_arrow,
+                          color: Colors.white, size: 34),
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                onPressed: () => p.next(),
+                icon: const Icon(Icons.skip_next, size: 30, color: kInk),
+              ),
+              IconButton(
+                onPressed: () => setState(p.cycleRepeat),
+                icon: Icon(p.repeatMode == 2 ? Icons.repeat_one : Icons.repeat,
+                    size: 20, color: p.repeatMode == 0 ? kMuted : kTeal),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -942,7 +1208,7 @@ class _NowPlayingState extends State<NowPlaying> {
 /// مؤشر ترددات حقيقي من صوت المشغل (Android Visualizer).
 class Viz extends StatefulWidget {
   final double height;
-  const Viz({super.key, this.height = 70});
+  const Viz({super.key, this.height = 56});
   @override
   State<Viz> createState() => _VizState();
 }
@@ -951,7 +1217,7 @@ class _VizState extends State<Viz> {
   static const _viz = MethodChannel('sada/viz');
   static const _stream = EventChannel('sada/vizStream');
   StreamSubscription? _sub;
-  List<int> _bars = List<int>.filled(48, 0);
+  List<int> _bars = List<int>.filled(40, 0);
   bool _started = false;
 
   @override
@@ -975,8 +1241,7 @@ class _VizState extends State<Viz> {
     _sub = _stream.receiveBroadcastStream().listen((e) {
       if (!mounted) return;
       if (e is List) {
-        final vals = e.map((v) => (v as num).toInt()).toList();
-        setState(() => _bars = vals);
+        setState(() => _bars = e.map((v) => (v as num).toInt()).toList());
       }
     });
   }
@@ -1005,15 +1270,14 @@ class _VizPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final n = bars.isEmpty ? 1 : bars.length;
     final bw = size.width / n;
-    final paint = Paint()..color = kGold;
     for (var i = 0; i < n; i++) {
       final v = (bars[i].clamp(0, 255)) / 255.0;
       final h = math.max(3.0, v * size.height);
       final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(i * bw + bw * 0.18, (size.height - h) / 2, bw * 0.64, h),
+        Rect.fromLTWH(i * bw + bw * 0.2, (size.height - h) / 2, bw * 0.6, h),
         const Radius.circular(2),
       );
-      canvas.drawRRect(rect, paint..color = kGold.withValues(alpha: .35 + v * .65));
+      canvas.drawRRect(rect, Paint()..color = kTeal.withValues(alpha: .35 + v * .65));
     }
   }
 
@@ -1021,290 +1285,111 @@ class _VizPainter extends CustomPainter {
   bool shouldRepaint(covariant _VizPainter old) => true;
 }
 
-/* ------------------------------ التنزيلات ------------------------------ */
-
-class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({super.key});
-  @override
-  State<DownloadsScreen> createState() => _DownloadsScreenState();
-}
-
-class _DownloadsScreenState extends State<DownloadsScreen> {
-  int _totalBytes = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _calc();
-  }
-
-  Future<void> _calc() async {
-    var total = 0;
-    for (final t in Store.I.downloads) {
-      if (t.localPath != null) {
-        final f = File(t.localPath!);
-        if (f.existsSync()) total += await f.length();
-      }
-    }
-    if (mounted) setState(() => _totalBytes = total);
-  }
+/* ============================================================
+   المشغل المصغّر العائم
+   ============================================================ */
+class MiniPlayer extends StatelessWidget {
+  const MiniPlayer({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final list = Store.I.downloads;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: [
-        Row(
-          children: [
-            const Text('التنزيلات',
-                style: TextStyle(
-                    color: kText, fontSize: 17, fontWeight: FontWeight.w800)),
-            const Spacer(),
-            Text(
-                '${list.length} أغنية · ${(_totalBytes / 1048576).toStringAsFixed(1)} ميجا',
-                style: const TextStyle(color: kGold, fontSize: 12)),
-          ],
-        ),
-        const SizedBox(height: 6),
-        const Text('الملفات على جهازك وتشتغل من غير نت.',
-            style: TextStyle(color: kMuted, fontSize: 12)),
-        const SizedBox(height: 12),
-        if (list.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-                child: Text('مفيش حاجة محفوظة لسه. دوس «تنزيل» على أي أغنية.',
-                    style: TextStyle(color: kMuted))),
-          ),
-        ...list.map((t) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(8),
+    final p = PlayerService.I;
+    return StreamBuilder<Track?>(
+      stream: p.currentStream,
+      builder: (context, snap) {
+        final t = p.current;
+        if (t == null) return const SizedBox(height: 84);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 84),
+          child: GestureDetector(
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PlayingScreen())),
+            child: Container(
+              height: 60,
               decoration: BoxDecoration(
-                  color: kBg2,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: kLine)),
+                color: kCard,
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 24, offset: Offset(0, 8))],
+              ),
               child: Row(
                 children: [
+                  const SizedBox(width: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(22),
                     child: Image.network(t.thumb,
-                        width: 46,
-                        height: 46,
+                        width: 44,
+                        height: 44,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            Container(width: 46, height: 46, color: kBg3)),
+                        errorBuilder: (_, __, ___) => Container(width: 44, height: 44, color: kSoft)),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(t.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: kText,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700)),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: kInk)),
+                        const SizedBox(height: 2),
                         Text(t.artist,
-                            style:
-                                const TextStyle(color: kMuted, fontSize: 11)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11, color: kMuted)),
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => PlayerService.I.playTrack(t, list),
-                    icon: const Icon(Icons.play_arrow, color: kGold),
-                  ),
-                  IconButton(
-                    onPressed: () async {
-                      await Store.I.removeDownload(t);
-                      setState(() {});
-                      _calc();
+                  StreamBuilder<PlayerState>(
+                    stream: p.player.playerStateStream,
+                    builder: (c, s) {
+                      final playing = s.data?.playing ?? false;
+                      return GestureDetector(
+                        onTap: () => p.toggle(),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          margin: const EdgeInsets.only(left: 6),
+                          decoration: const BoxDecoration(color: kTeal, shape: BoxShape.circle),
+                          child: Icon(playing ? Icons.pause : Icons.play_arrow,
+                              color: Colors.white, size: 19),
+                        ),
+                      );
                     },
-                    icon: const Icon(Icons.delete_outline, color: kMuted),
                   ),
+                  const SizedBox(width: 10),
                 ],
               ),
-            )),
-      ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/* ------------------------------ مكتبتي ------------------------------ */
-
-class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
-  @override
-  State<LibraryScreen> createState() => _LibraryScreenState();
-}
-
-class _LibraryScreenState extends State<LibraryScreen> {
-  final _nameCtrl = TextEditingController();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: [
-        const Text('المفضلة',
-            style: TextStyle(
-                color: kText, fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        if (Store.I.favorites.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 18),
-            child: Text('مفيش مفضلة لسه. دوس القلب على أي أغنية.',
-                style: TextStyle(color: kMuted, fontSize: 12.5)),
-          ),
-        ...Store.I.favorites.map((t) => _row(t, Store.I.favorites, () async {
-              await Store.I.toggleFav(t);
-              setState(() {});
-            })),
-        const SizedBox(height: 22),
-        const Text('قوائم التشغيل',
-            style: TextStyle(
-                color: kText, fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _nameCtrl,
-                style: const TextStyle(color: kText),
-                decoration: InputDecoration(
-                  hintText: 'اسم قائمة جديدة…',
-                  hintStyle: const TextStyle(color: kMuted),
-                  filled: true,
-                  fillColor: kBg2,
-                  isDense: true,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: kLine)),
-                  enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: kLine)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: kGold, foregroundColor: const Color(0xFF1A1206)),
-              onPressed: () async {
-                final name = _nameCtrl.text.trim();
-                if (name.isEmpty) return;
-                Store.I.playlists.add(Playlist(name: name));
-                await Store.I.savePlaylists();
-                _nameCtrl.clear();
-                setState(() {});
-              },
-              child: const Text('إنشاء'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ...Store.I.playlists.map((p) => Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(
-                  color: kBg2,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: kLine)),
-              child: ExpansionTile(
-                shape: const Border(),
-                collapsedShape: const Border(),
-                iconColor: kGold,
-                collapsedIconColor: kMuted,
-                title: Text(p.name,
-                    style: const TextStyle(
-                        color: kText,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700)),
-                subtitle: Text('${p.tracks.length} أغنية',
-                    style: const TextStyle(color: kMuted, fontSize: 11)),
-                children: p.tracks
-                    .map((t) => _row(t, p.tracks, () async {
-                          p.tracks.removeWhere((e) => e.id == t.id);
-                          await Store.I.savePlaylists();
-                          setState(() {});
-                        }))
-                    .toList(),
-              ),
-            )),
-      ],
-    );
-  }
-
-  Widget _row(Track t, List<Track> list, VoidCallback onRemove) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.all(7),
-      decoration: BoxDecoration(
-          color: kBg3, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Image.network(t.thumb,
-                width: 40,
-                height: 40,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    Container(width: 40, height: 40, color: kBg2)),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: kText,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700)),
-                Text(t.artist,
-                    style: const TextStyle(color: kMuted, fontSize: 10.5)),
-              ],
-            ),
-          ),
-          IconButton(
-              onPressed: () => PlayerService.I.playTrack(t, list),
-              icon: const Icon(Icons.play_arrow, color: kGold, size: 20)),
-          IconButton(
-              onPressed: onRemove,
-              icon: const Icon(Icons.close, color: kMuted, size: 18)),
-        ],
-      ),
-    );
-  }
-}
-
-/* ------------------------------ الشريط السفلي ------------------------------ */
-/// شريط سفلي بأربع تبويبات وأيقونات متحركة (زي tabbar.html) بألوان صدى.
-class SadaTabBar extends StatefulWidget {
+/* ============================================================
+   التاب بار العائم (٤ أيقونات، المفتوح في pill تيل)
+   ============================================================ */
+class SadaNav extends StatefulWidget {
   final int index;
   final ValueChanged<int> onTap;
-  const SadaTabBar({super.key, required this.index, required this.onTap});
+  const SadaNav({super.key, required this.index, required this.onTap});
 
   @override
-  State<SadaTabBar> createState() => _SadaTabBarState();
+  State<SadaNav> createState() => _SadaNavState();
 }
 
-class _SadaTabBarState extends State<SadaTabBar>
-    with SingleTickerProviderStateMixin {
+class _SadaNavState extends State<SadaNav> with SingleTickerProviderStateMixin {
   static const _items = <(IconData, String)>[
     (Icons.home_rounded, 'الرئيسية'),
     (Icons.search_rounded, 'البحث'),
     (Icons.download_rounded, 'التنزيلات'),
-    (Icons.library_music_rounded, 'مكتبتي'),
+    (Icons.favorite_rounded, 'المفضلة'),
   ];
 
-  late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 480));
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
 
   @override
   void initState() {
@@ -1313,7 +1398,7 @@ class _SadaTabBarState extends State<SadaTabBar>
   }
 
   @override
-  void didUpdateWidget(covariant SadaTabBar old) {
+  void didUpdateWidget(covariant SadaNav old) {
     super.didUpdateWidget(old);
     if (old.index != widget.index) _c.forward(from: 0);
   }
@@ -1326,23 +1411,26 @@ class _SadaTabBarState extends State<SadaTabBar>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: kBg2,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: kLine)),
-      ),
-      padding: EdgeInsets.only(
-          top: 8, bottom: 8 + MediaQuery.of(context).padding.bottom),
-      child: Row(
-        children: [
-          for (var i = 0; i < _items.length; i++) Expanded(child: _tab(i)),
-        ],
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.of(context).padding.bottom * 0.4),
+      child: Container(
+        height: 68,
+        decoration: BoxDecoration(
+          color: kCard,
+          borderRadius: BorderRadius.circular(34),
+          boxShadow: const [BoxShadow(color: Color(0x240F172A), blurRadius: 30, offset: Offset(0, 10))],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            for (var i = 0; i < _items.length; i++) _item(i),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _tab(int i) {
+  Widget _item(int i) {
     final active = widget.index == i;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1351,48 +1439,24 @@ class _SadaTabBarState extends State<SadaTabBar>
         animation: _c,
         builder: (context, _) {
           final t = _c.value;
-          final bounce = active
-              ? 1 + 0.16 * math.sin(math.pi * math.min(1, t * 1.5))
-              : 1.0;
-          final swing = active ? 0.14 * math.sin(math.pi * t) : 0.0;
-          final dir = i.isEven ? 1.0 : -1.0;
+          final scale = active ? 1 + 0.14 * math.sin(math.pi * math.min(1, t * 1.5)) : 1.0;
           return SizedBox(
-            height: 54,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 180),
-                      opacity: active ? 1 : 0,
-                      child: Container(
-                        width: 56,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: kGold.withValues(alpha: .16),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                    ),
-                    Transform.rotate(
-                      angle: swing * dir,
-                      child: Transform.scale(
-                        scale: bounce,
-                        child: Icon(_items[i].$1,
-                            color: active ? kGold : kMuted, size: 23),
-                      ),
-                    ),
-                  ],
+            width: 62,
+            height: 44,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: active ? 60 : 44,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: active ? kTeal : Colors.transparent,
+                  borderRadius: BorderRadius.circular(21),
                 ),
-                const SizedBox(height: 3),
-                Text(_items[i].$2,
-                    style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: active ? kGold : kMuted)),
-              ],
+                child: Transform.scale(
+                  scale: scale,
+                  child: Icon(_items[i].$1, size: 21, color: active ? Colors.white : kGray),
+                ),
+              ),
             ),
           );
         },
