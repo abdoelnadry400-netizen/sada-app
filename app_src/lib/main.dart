@@ -1259,7 +1259,7 @@ class _PlayingScreenState extends State<PlayingScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          CustomPaint(size: Size(size, size), painter: _VinylPainter()),
+          CustomPaint(size: Size(size, size), painter: _DiscPainter()),
           Container(
             width: size * 0.27,
             height: size * 0.27,
@@ -1301,7 +1301,7 @@ class _PlayingScreenState extends State<PlayingScreen> {
 }
 
 /// رسم أسطوانة الفينيل: دواير متحدة المركز رفيعة.
-class _VinylPainter extends CustomPainter {
+class _DiscPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);

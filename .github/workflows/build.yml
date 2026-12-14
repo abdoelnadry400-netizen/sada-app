@@ -26,6 +26,7 @@ jobs:
           cp -f app_src/pubspec.yaml pubspec.yaml
           rm -rf lib && mkdir -p lib
           cp -f app_src/lib/*.dart lib/
+          rm -rf test
       - name: Patch android project
         run: python3 tool/patch_android.py
       - name: Put MainActivity
