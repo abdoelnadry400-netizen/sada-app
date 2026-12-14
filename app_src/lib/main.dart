@@ -27,7 +27,7 @@ class SadaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'صدى',
+      title: 'esma3',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -1001,7 +1001,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 20),
           const Center(
-            child: Text('صدى · 1.0.0', style: TextStyle(fontSize: 12, color: kMuted)),
+            child: Text('esma3 · 1.0.0', style: TextStyle(fontSize: 12, color: kMuted)),
           ),
         ],
       ),
@@ -1036,203 +1036,287 @@ class PlayingScreen extends StatefulWidget {
 }
 
 class _PlayingScreenState extends State<PlayingScreen> {
+  void _showQueue() {
+    final p = PlayerService.I;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: kPage,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(14),
+          children: [
+            const Text('قائمة الانتظار',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk)),
+            const SizedBox(height: 10),
+            ...p.queue.asMap().entries.map((e) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TrackRow(track: e.value, list: p.queue, showDownload: false),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = PlayerService.I;
     final t = p.current;
     if (t == null) {
-      return const Scaffold(body: Center(child: Text('مفيش أغنية شغالة')));
+      return const Scaffold(
+        backgroundColor: kPage,
+        body: Center(child: Text('مفيش أغنية شغالة', style: TextStyle(color: kMuted))),
+      );
     }
     final next = (p.index + 1 < p.queue.length) ? p.queue[p.index + 1] : null;
+    final w = MediaQuery.of(context).size.width;
+    final cover = (w - 36).clamp(180.0, 400.0).toDouble();
     return Scaffold(
       backgroundColor: kPage,
-      appBar: AppBar(
-        backgroundColor: kPage,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: kInk),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.expand_more, color: kInk),
-          ),
-          IconButton(
-            onPressed: () => showModalBottomSheet(
-              context: context,
-              backgroundColor: kPage,
-              builder: (_) => SafeArea(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(14),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 26),
+          children: [
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: const Icon(Icons.arrow_back, color: kInk, size: 24),
+                  ),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: _showQueue,
+                    child: const Icon(Icons.more_vert, color: kMuted, size: 22),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Center(child: _vinyl(cover)),
+            const SizedBox(height: 26),
+            Text(t.title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: kInk)),
+            const SizedBox(height: 6),
+            Text(t.artist,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: kMuted)),
+            const SizedBox(height: 18),
+            StreamBuilder<Duration>(
+              stream: p.player.positionStream,
+              builder: (c, s) {
+                final pos = s.data ?? Duration.zero;
+                final dur = p.player.duration ?? Duration.zero;
+                final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
+                final val = pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
+                return Column(
                   children: [
-                    const Text('قائمة الانتظار',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk)),
-                    const SizedBox(height: 10),
-                    ...p.queue.asMap().entries.map((e) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: TrackRow(track: e.value, list: p.queue, showDownload: false),
-                        )),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                        activeTrackColor: kInk,
+                        inactiveTrackColor: const Color(0xFF333333),
+                        thumbColor: kInk,
+                      ),
+                      child: Slider(
+                        value: val,
+                        max: max,
+                        onChanged: (v) => p.player.seek(Duration(milliseconds: v.toInt())),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(_fmt(pos), style: const TextStyle(fontSize: 12, color: kMuted)),
+                            Text(_fmt(dur), style: const TextStyle(fontSize: 12, color: kMuted)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(34)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _iconBtn(
+                      icon: Icons.shuffle,
+                      active: p.shuffle,
+                      onTap: () => setState(p.toggleShuffle)),
+                  _iconBtn(icon: Icons.skip_previous, onTap: () => p.next(step: -1)),
+                  StreamBuilder<PlayerState>(
+                    stream: p.player.playerStateStream,
+                    builder: (c, s) {
+                      final playing = s.data?.playing ?? false;
+                      return GestureDetector(
+                        onTap: () => p.toggle(),
+                        child: Container(
+                          width: 62,
+                          height: 62,
+                          decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
+                          child: Icon(playing ? Icons.pause : Icons.play_arrow,
+                              color: kInk, size: 32),
+                        ),
+                      );
+                    },
+                  ),
+                  _iconBtn(icon: Icons.skip_next, onTap: () => p.next()),
+                  _iconBtn(
+                      icon: p.repeatMode == 2 ? Icons.repeat_one : Icons.repeat,
+                      active: p.repeatMode != 0,
+                      onTap: () => setState(p.cycleRepeat)),
+                ],
+              ),
+            ),
+            if (next != null) ...[
+              const SizedBox(height: 18),
+              const Text('التالي في القائمة',
+                  textAlign: TextAlign.right, style: TextStyle(fontSize: 12, color: kMuted)),
+              const SizedBox(height: 8),
+              Container(
+                height: 68,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(30)),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => p.playTrack(next, p.queue),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
+                        child: const Icon(Icons.play_arrow, color: kInk, size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(next.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w700, color: kInk)),
+                          const SizedBox(height: 2),
+                          Text(next.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(fontSize: 11, color: kMuted)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(next.thumb,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                              width: 44,
+                              height: 44,
+                              color: kCard2,
+                              child: const Icon(Icons.graphic_eq, size: 20, color: kMuted))),
+                    ),
                   ],
                 ),
               ),
-            ),
-            icon: const Icon(Icons.queue_music, color: kMuted),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 30),
-        children: [
-          Center(
-            child: SizedBox(
-              width: 320,
-              height: 320,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  ClipOval(
-                    child: Image.network(t.thumb,
-                        width: 320,
-                        height: 320,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            Container(width: 320, height: 320, color: kCard2)),
-                  ),
-                  Container(
-                    width: 320,
-                    height: 320,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [Color(0xCC0F0F0F), Color(0x330F0F0F)],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(
-                    width: 280,
-                    height: 70,
-                    child: Viz(height: 70, color: kInk),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Text(t.title,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: kInk)),
-          const SizedBox(height: 4),
-          Text(t.artist,
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 14, color: kMuted)),
-          const SizedBox(height: 16),
-          StreamBuilder<Duration>(
-            stream: p.player.positionStream,
-            builder: (c, s) {
-              final pos = s.data ?? Duration.zero;
-              final dur = p.player.duration ?? Duration.zero;
-              final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
-              final val = pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble();
-              return Column(
-                children: [
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                      activeTrackColor: kInk,
-                      inactiveTrackColor: const Color(0xFF3A3A3A),
-                      thumbColor: kInk,
-                    ),
-                    child: Slider(
-                      value: val,
-                      max: max,
-                      onChanged: (v) => p.player.seek(Duration(milliseconds: v.toInt())),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(_fmt(pos), style: const TextStyle(fontSize: 12, color: kMuted)),
-                        Text(_fmt(dur), style: const TextStyle(fontSize: 12, color: kMuted)),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _roundBtn(
-                icon: Icons.shuffle,
-                size: 46,
-                active: p.shuffle,
-                onTap: () => setState(p.toggleShuffle),
-              ),
-              _roundBtn(icon: Icons.skip_previous, size: 50, onTap: () => p.next(step: -1)),
-              StreamBuilder<PlayerState>(
-                stream: p.player.playerStateStream,
-                builder: (c, s) {
-                  final playing = s.data?.playing ?? false;
-                  return GestureDetector(
-                    onTap: () => p.toggle(),
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
-                      child: Icon(playing ? Icons.pause : Icons.play_arrow,
-                          color: kInk, size: 38),
-                    ),
-                  );
-                },
-              ),
-              _roundBtn(icon: Icons.skip_next, size: 50, onTap: () => p.next()),
-              _roundBtn(
-                icon: p.repeatMode == 2 ? Icons.repeat_one : Icons.repeat,
-                size: 46,
-                active: p.repeatMode != 0,
-                onTap: () => setState(p.cycleRepeat),
-              ),
             ],
-          ),
-          if (next != null) ...[
-            const SizedBox(height: 22),
-            const Text('التالي في القائمة',
-                textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 12, color: kMuted)),
-            const SizedBox(height: 8),
-            TrackRow(track: next, list: p.queue, showDownload: false),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// الغلاف: كارت مربع بحواف مدورة جواه دواير متحدة المركز ودايرة بيضا في النص.
+  Widget _vinyl(double size) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(30)),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(size: Size(size, size), painter: _VinylPainter()),
+          Container(
+            width: size * 0.27,
+            height: size * 0.27,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: kInk, shape: BoxShape.circle),
+            child: Container(
+              width: size * 0.045,
+              height: size * 0.045,
+              decoration: const BoxDecoration(color: Color(0xFF0F0F0F), shape: BoxShape.circle),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 4,
+            child: IgnorePointer(
+              child: Opacity(opacity: 0.22, child: Viz(height: 26, color: kMuted)),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _roundBtn({
-    required IconData icon,
-    required double size,
-    required VoidCallback onTap,
-    bool active = false,
-  }) {
+  Widget _iconBtn({required IconData icon, required VoidCallback onTap, bool active = false}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(color: kCard2, shape: BoxShape.circle),
-        child: Icon(icon, size: size * 0.42, color: active ? kInk : kMuted),
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        child: Icon(icon, size: 24, color: active ? kInk : kMuted),
       ),
     );
   }
 
   String _fmt(Duration d) =>
       '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+}
+
+/// رسم أسطوانة الفينيل: دواير متحدة المركز رفيعة.
+class _VinylPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFF2E2E2E);
+    final maxR = size.width * 0.46;
+    for (var i = 0; i < 8; i++) {
+      canvas.drawCircle(c, maxR * (0.30 + 0.088 * i), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// مؤشر ترددات حقيقي من صوت المشغل (Android Visualizer).
@@ -1245,8 +1329,8 @@ class Viz extends StatefulWidget {
 }
 
 class _VizState extends State<Viz> {
-  static const _viz = MethodChannel('sada/viz');
-  static const _stream = EventChannel('sada/vizStream');
+  static const _viz = MethodChannel('esma3/viz');
+  static const _stream = EventChannel('esma3/vizStream');
   StreamSubscription? _sub;
   List<int> _bars = List<int>.filled(36, 0);
   bool _started = false;
