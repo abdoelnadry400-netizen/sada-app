@@ -72,11 +72,28 @@ def patch_manifest():
         idx = s.find(">")
         s = s[:idx + 1] + '\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />' + s[idx + 1:]
 
-    s = re.sub(r'android:label="[^"]*"', 'android:label="صدى"', s, count=1)
+    s = re.sub(r'android:label="[^"]*"', 'android:label="esma3"', s, count=1)
     p.write_text(s, encoding="utf-8")
-    log("AndroidManifest: label=صدى, extractNativeLibs, RECORD_AUDIO")
+    log("AndroidManifest: label=esma3, extractNativeLibs, RECORD_AUDIO")
+
+
+def patch_identity():
+    """applicationId + namespace = com.rom2na.esma3"""
+    for name in ("build.gradle.kts", "build.gradle"):
+        p = ANDROID / "app" / name
+        if not p.exists():
+            continue
+        s = p.read_text(encoding="utf-8")
+        s = re.sub(r'namespace\s*=\s*"[^"]*"', 'namespace = "com.rom2na.esma3"', s)
+        s = re.sub(r'namespace\s+"[^"]*"', 'namespace "com.rom2na.esma3"', s)
+        s = re.sub(r'applicationId\s*=\s*"[^"]*"', 'applicationId = "com.rom2na.esma3"', s)
+        s = re.sub(r'applicationId\s+"[^"]*"', 'applicationId "com.rom2na.esma3"', s)
+        p.write_text(s, encoding="utf-8")
+        log(f"{name}: applicationId=com.rom2na.esma3")
+        break
 
 
 if __name__ == "__main__":
     patch_gradle()
     patch_manifest()
+    patch_identity()

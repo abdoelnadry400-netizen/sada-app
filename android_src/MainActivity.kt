@@ -1,4 +1,4 @@
-package com.rom2na.sada
+package com.rom2na.esma3
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -17,10 +17,10 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
 
-    private val ytChannel = "sada/yt"
-    private val dlChannel = "sada/dl"
-    private val vizChannel = "sada/viz"
-    private val vizStream = "sada/vizStream"
+    private val ytChannel = "esma3/yt"
+    private val dlChannel = "esma3/dl"
+    private val vizChannel = "esma3/viz"
+    private val vizStream = "esma3/vizStream"
 
     private var methodChannel: MethodChannel? = null
     private var dlSink: EventChannel.EventSink? = null

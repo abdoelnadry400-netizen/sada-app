@@ -20,7 +20,7 @@ jobs:
           channel: stable
           cache: true
       - name: Scaffold android project
-        run: flutter create --platforms=android --org com.rom2na --project-name sada .
+        run: flutter create --platforms=android --org com.rom2na --project-name esma3 .
       - name: Use app sources
         run: |
           cp -f app_src/pubspec.yaml pubspec.yaml
@@ -30,8 +30,9 @@ jobs:
         run: python3 tool/patch_android.py
       - name: Put MainActivity
         run: |
-          mkdir -p android/app/src/main/kotlin/com/rom2na/sada
-          cp -f android_src/MainActivity.kt android/app/src/main/kotlin/com/rom2na/sada/MainActivity.kt
+          rm -rf android/app/src/main/kotlin/com/rom2na/sada
+          mkdir -p android/app/src/main/kotlin/com/rom2na/esma3
+          cp -f android_src/MainActivity.kt android/app/src/main/kotlin/com/rom2na/esma3/MainActivity.kt
       - name: Generate launcher icon
         run: |
           flutter pub get
@@ -45,5 +46,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: build-${{ github.run_number }}
+          name: esma3 build-${{ github.run_number }}
           files: build/app/outputs/flutter-apk/*.apk
