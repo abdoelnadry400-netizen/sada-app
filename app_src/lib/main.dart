@@ -729,7 +729,7 @@ class PlayerBar extends StatelessWidget {
                 builder: (c, s) {
                   final pos = s.data ?? Duration.zero;
                   final dur = p.player.duration ?? Duration.zero;
-                  final max = dur.inMilliseconds.toDouble().clamp(1, double.infinity);
+                  final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
                   return SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 3,
@@ -742,7 +742,7 @@ class PlayerBar extends StatelessWidget {
                       thumbColor: kGold,
                     ),
                     child: Slider(
-                      value: pos.inMilliseconds.toDouble().clamp(0, max),
+                      value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
                       max: max,
                       onChanged: (v) =>
                           p.player.seek(Duration(milliseconds: v.toInt())),
@@ -856,11 +856,11 @@ class _NowPlayingState extends State<NowPlaying> {
               builder: (c, s) {
                 final pos = s.data ?? Duration.zero;
                 final dur = p.player.duration ?? Duration.zero;
-                final max = dur.inMilliseconds.toDouble().clamp(1, double.infinity);
+                final max = dur.inMilliseconds.toDouble().clamp(1.0, double.infinity).toDouble();
                 return Column(
                   children: [
                     Slider(
-                      value: pos.inMilliseconds.toDouble().clamp(0, max),
+                      value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
                       max: max,
                       activeColor: kGold,
                       inactiveColor: kBg3,
