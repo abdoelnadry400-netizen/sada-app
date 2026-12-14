@@ -588,6 +588,13 @@ class _TrackRowState extends State<TrackRow> {
                 width: 52,
                 height: 52,
                 fit: BoxFit.cover,
+                frameBuilder: (c, child, frame, sync) => frame == null
+                    ? Container(
+                        width: 52,
+                        height: 52,
+                        color: kCard2,
+                        child: const Icon(Icons.music_note, color: kMuted, size: 22))
+                    : child,
                 errorBuilder: (_, __, ___) => Container(
                     width: 52,
                     height: 52,
@@ -745,7 +752,6 @@ class SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final showRecent = _results.isEmpty && _error == null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 190),
       children: [
@@ -801,16 +807,7 @@ class SearchScreenState extends State<SearchScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        _Chips(
-          items: const ['الكل', 'أغاني', 'ألبومات', 'فنانين'],
-          active: _filter,
-          onTap: (v) {
-            setState(() => _filter = v);
-            if (_ctrl.text.trim().length >= 2) _search(_ctrl.text);
-          },
-        ),
-        const SizedBox(height: 16),
-        if (showRecent && Store.I.recent.isNotEmpty) ...[
+        if (Store.I.recent.isNotEmpty) ...[
           ...Store.I.recent.map((q) => Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GestureDetector(
@@ -842,7 +839,17 @@ class SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               )),
+          const SizedBox(height: 6),
         ],
+        _Chips(
+          items: const ['الكل', 'أغاني', 'ألبومات', 'فنانين'],
+          active: _filter,
+          onTap: (v) {
+            setState(() => _filter = v);
+            if (_ctrl.text.trim().length >= 2) _search(_ctrl.text);
+          },
+        ),
+        const SizedBox(height: 14),
         if (_loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
@@ -1550,14 +1557,25 @@ class _PlayingScreenState extends State<PlayingScreen> {
                 decoration: BoxDecoration(color: kCard, borderRadius: BorderRadius.circular(30)),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () => p.playTrack(next, p.queue),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
-                        child: const Icon(Icons.play_arrow, color: kInk, size: 22),
-                      ),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(next.thumb,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          frameBuilder: (c, child, frame, sync) => frame == null
+                              ? Container(
+                                  width: 44,
+                                  height: 44,
+                                  color: kCard2,
+                                  child: const Icon(Icons.graphic_eq,
+                                      size: 20, color: kMuted))
+                              : child,
+                          errorBuilder: (_, __, ___) => Container(
+                              width: 44,
+                              height: 44,
+                              color: kCard2,
+                              child: const Icon(Icons.graphic_eq, size: 20, color: kMuted))),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1581,17 +1599,14 @@ class _PlayingScreenState extends State<PlayingScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.network(next.thumb,
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                              width: 44,
-                              height: 44,
-                              color: kCard2,
-                              child: const Icon(Icons.graphic_eq, size: 20, color: kMuted))),
+                    GestureDetector(
+                      onTap: () => p.playTrack(next, p.queue),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(color: kPill, shape: BoxShape.circle),
+                        child: const Icon(Icons.play_arrow, color: kInk, size: 22),
+                      ),
                     ),
                   ],
                 ),
