@@ -338,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'البحث فشل: $e';
+        _error = 'مش قادر أجيب نتايج. اتأكد من النت وجرّب تاني.';
       });
     }
   }
@@ -781,10 +781,11 @@ class SearchScreenState extends State<SearchScreen> {
         if (list.isEmpty) _error = 'مفيش نتايج للبحث ده.';
       });
     } catch (e) {
+      AppLog.write('search "$q" failed: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'البحث فشل: $e';
+        _error = 'مش قادر أجيب نتايج. اتأكد من النت وجرّب تاني.';
       });
     }
   }

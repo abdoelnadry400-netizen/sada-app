@@ -67,6 +67,13 @@ def patch_manifest():
     if 'android:extractNativeLibs' not in s:
         s = s.replace("<application", '<application\n        android:extractNativeLibs="true"', 1)
 
+    # صلاحيات الشبكة: Flutter بيحطها في مانيفست الـdebug بس، فنسخة الـrelease
+    # بتطلع من غير إنترنت (وده اللي كان بيخلي yt-dlp يفشل بـ"No address associated with hostname")
+    for perm in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"):
+        if perm not in s:
+            idx = s.find(">")
+            s = s[:idx + 1] + f'\n    <uses-permission android:name="{perm}" />' + s[idx + 1:]
+
     if "RECORD_AUDIO" not in s:
         s = s.replace("<manifest", '<manifest', 1)
         idx = s.find(">")
